@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graph paper · Plotdesk</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="graph.css">
+</head>
+<body>
+<section id="lesson" aria-label="Two-switch practice" hidden>
+ <div class="lhead"><div class="lwrap"><a href="index.html" aria-label="Plotdesk home" class="brand" id="lbrand"></a><button class="bare skip" id="skipIntro">Full graph</button></div></div>
+ <div class="stage lwrap">
+  <div class="lboard card">
+    <div class="between"><div><span id="lcount" class="mini"></span><h1 id="lgoal"></h1></div><button id="editDot" type="button" aria-keyshortcuts="E">Edit</button></div>
+    <svg id="learnGraph" role="img" viewBox="0 0 620 490"></svg>
+  </div>
+  <div class="steps card" id="steps">
+   <div class="rails" id="rails"></div>
+   <div aria-live="polite" aria-atomic="true"><h2 id="nextkey"></h2><p id="notice"></p></div>
+   <div class="choices2">
+    <button class="switch" id="lspace"><kbd>Space</kbd><span id="ltap"></span></button>
+    <button class="switch" id="lenter"><kbd>Enter</kbd><span id="lconfirm"></span></button>
+   </div>
+   <div id="tune" hidden></div><div class="under"><span id="lessonHint" class="footnote">Take your time. No timer.</span><button id="undoLesson" class="bare" hidden></button><button class="bare" id="again">↻ Restart</button></div>
+  </div>
+ </div>
+</section>
+
+<header><div class="shell">
+<div class="hrow"><a href="index.html" class="brand" id="backHome" aria-label="Plotdesk home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#2d54dc"/><path d="M10 9v21h21" fill="none" stroke="#9bb6ff" stroke-width="1.65" stroke-linecap="round"/><path d="M8 15Q18 41 31 10" fill="none" stroke="white" stroke-linecap="round" stroke-width="2.3"/><g fill="white"><circle cx="8" cy="15" r="2.6"/><circle cx="19" cy="26.8" r="2.6"/><circle cx="31" cy="10" r="2.6"/></g></svg>Plotdesk</a><div class="rule"></div><button id="activity" class="bare" aria-haspopup="dialog"></button></div>
+<div class="hrow" id="session"><button id="inputs" aria-haspopup="dialog"></button><button id="guide" class="bare" aria-haspopup="dialog" aria-label="Guide and shortcuts"></button><div class="rule"></div><button class="primary" id="finish"></button></div>
+</div></header>
+<main class="shell main">
+<div id="scanbar" class="scanbar" hidden></div>
+<section class="question card" aria-labelledby="title"><div><div class="line"><span class="tag" id="qNumber">Q6</span><h1 id="title">Curve and tangent</h1></div>
+<p id="prompt"></p></div>
+<div class="ref"><table aria-label="Reference values for this exercise"><tbody>
+<tr><th scope="row">x</th><td>1</td><td>1.5</td><td>2</td><td>2.5</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+<tr><th scope="row">y</th><td>5</td><td>2</td><td>1</td><td>0.8</td><td>1</td><td>2</td><td>3.4</td><td>5</td></tr>
+</tbody></table></div>
+</section>
+<div class="workspace">
+<section class="board card" aria-label="Drawing workspace">
+<div class="controls"><div class="line"><h2>Graph paper</h2><span id="count"></span></div><div id="history" class="group">
+<button class="icon" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"></button>
+<button class="icon" id="redo" aria-label="Redo" title="Redo (Ctrl+Y)"></button>
+<div class="rule"></div>
+<button class="icon" id="out" aria-label="Zoom out" title="Zoom out (−)"></button><button class="bare zoomtext" id="fit" aria-label="Reset zoom" title="Fit graph (0)">100%</button><button class="icon" id="in" aria-label="Zoom in" title="Zoom in (+)"></button>
+</div></div>
+<div id="surface" tabindex="0" role="application" aria-label="Graph paper. Use WASD or arrows to move and Space or Enter to confirm. Press H for help." aria-describedby="how"><svg id="graph" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg></div>
+<div id="message" role="status" hidden></div>
+<footer><div id="short"></div><div class="status" id="save"></div></footer>
+</section>
+<section class="tools card" aria-label="Tools">
+<div id="tabs" role="group" aria-label="Choose a tool"></div>
+<div id="toolsBody">
+<div id="instructions"><div class="between"><h2 id="toolTitle"></h2><div id="read" class="read"></div></div><p id="how"></p></div>
+<div id="mid"></div><div id="middle"></div><div id="bottom"></div>
+</div>
+</section>
+</div>
+</main>
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="printPage" hidden></div>
+<script src="graph.js"></script>
+</body></html>
