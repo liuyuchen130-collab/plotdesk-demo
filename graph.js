@@ -413,10 +413,25 @@ function render(rebuild=false){
  if(focused&&$(focused)&&!$(focused).disabled&&focused!==document.activeElement.id&&!activeDialog)$(focused).focus({preventScroll:true});
  updateScan();
 }
+const mathsButton=document.createElement('button');
+mathsButton.id='writeMaths';mathsButton.textContent='Write maths';
+$('activity').after(mathsButton);
+function openDemo(id){
+ if(hasDraft()){pending=id;return showDialog('pending')}
+ if(id==='goHome'){location.href='index.html?task='+startKind+(mode==='one'?'&scan=one':'');return}
+ const page=['writing','blank','practice','matrix','powers'].includes(args.get('mathPage'))?args.get('mathPage'):'writing';
+ const params=new URLSearchParams({page,mode,graph:guided?'practice':startKind,graphMode:inputMode});
+ if(args.has('mathPage'))params.set('resume','1');
+ location.href='mathdesk/index.html?'+params;
+}
+$('backHome').addEventListener('click',e=>{
+ if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&hasDraft()){e.preventDefault();openDemo('goHome')}
+});
 function route(id){
  if(justPlaced){justPlaced=false;resetScanner()}
  if(id==="glideStart")return startGlide();
  if(activeDialog)return dialogAction(id);
+ if(id==='goMaths'||id==='writeMaths'||id==='goHome')return openDemo(id);
  if(['up','down','left','right'].includes(id))return nudge(id);
  if(Object.keys(tools).includes(id)){
   if(tool==='curve'&&id!=='curve'&&!bundo.length)cur=onGrid(cur);
@@ -463,6 +478,7 @@ function showDialog(type){
   title='Exercise';
   html='<p class="lead">Restart this graph or return to the other exercises. You can undo a restart.</p>'+
    (exam?option('paper','grid','Restart O Level','June 2024 · 4024/21 · Q8(a)'):option(startKind,'grid','Restart graph',startKind==='warm'?'Five points are provided.':'Start with an empty grid.'))+
+   option('goMaths','keyboard','Write maths','Open Mathdesk for fractions and algebra.')+
    option('goHome','book','All exercises','Choose another question or input mode.')+btn('dismiss','Keep working','','foot')
  }
  if(type==='inputs'){
@@ -526,7 +542,7 @@ function dialogAction(id){
   (async()=>{try{await navigator.clipboard.writeText(reviewText());$('copied').textContent='Copied. Add your comments before sharing.'}
   catch{const range=document.createRange();range.selectNodeContents($('report'));window.getSelection().removeAllRanges();window.getSelection().addRange(range);$('copied').textContent='Select and copy the notes above.'}})();return
  }
- if(id==='goHome'){location.href='index.html';return}
+ if(id==='goHome'||id==='goMaths')return openDemo(id);
  if(id==='paper'||id==='warm'||id==='blank'){
   cur=id==='warm'?{x:3,y:2}:{x:0,y:0};step=.1;zoom=0;commit(()=>G=initial(id));closeDialog();changeTool('plot',true);return
  }
@@ -731,6 +747,7 @@ function scanSelect(){
 function setMode(m){
  justPlaced=false;editDir='';
  glideEnabled=m!=='manual';mode=m==='manual'?'two':m;
+ $('backHome').href='index.html?task='+startKind+(mode==='one'?'&scan=one':'');
  $('surface').focus({preventScroll:true});
  scanName='';scanGroup='';scanPos=0;render();
  if(m==='keyboard')say('Keyboard and mouse active')
@@ -1008,7 +1025,6 @@ const practice=$('lesson'),goals=[{x:3,y:1},{x:4,y:2},{x:5,y:3.4}];
  const replay=document.createElement('button');replay.id='introAgain';replay.textContent='Practice';replay.className='bare';
  replay.addEventListener('click',e=>{e.stopPropagation();open();replay.blur()});
  // Guided practice always transfers into its own graph.
- if(guided){$('session').prepend(replay);open()}
- $('backHome').href='index.html?task='+startKind;
+ if(guided){$('session').prepend(replay);if(args.get('resume')!=='1')open()}
 
 })()

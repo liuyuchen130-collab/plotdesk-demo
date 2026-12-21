@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plotdesk · Graph drawing practice</title>
-<meta name="description" content="Try graph drawing with a keyboard, a pointer or one or two switches. Plot points, change a curve and draw a tangent.">
+<title>Maths practice · Plotdesk &amp; Mathdesk</title>
+<meta name="description" content="Draw graphs in Plotdesk and write fractions in Mathdesk. Use a keyboard, touch, one switch or two switches.">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="home.css">
-<script defer src="home.js"></script>
+<link rel="stylesheet" href="home.css?v=2">
+<script defer src="home.js?v=2"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -18,18 +18,25 @@
  <symbol id="list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/><path d="m8.7 13 2.4 2.4 4.4-4.8"/></symbol>
 </svg>
 <header><div class="wrap top">
- <div class="logo"><img src="mark.svg" width="38" height="38" alt="">Plotdesk</div>
+ <h1 class="logo"><img src="mark.svg" width="38" height="38" alt="">Maths practice</h1>
  <button id="tips" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#list"/></svg>Test checklist</button>
 </div></header>
 <main class="wrap">
- <div class="intro"><h1>Graph drawing practice</h1>
- <p>Pick an exercise, then choose how you want to draw.</p></div>
+ <div class="workspaces" role="group" aria-label="Choose an activity">
+  <button data-desk="graph" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M4 3v25h25M6 9q10 27 22-4"/><circle cx="17" cy="20" r="2.5" fill="currentColor"/></svg><span><small>Plotdesk</small>Draw a graph</span></button>
+  <button data-desk="maths" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 16h26M11 4h10v6H11zM11 22h10v6H11z"/></svg><span><small>Mathdesk</small>Write maths</span></button>
+ </div>
  <div class="layout">
   <section class="exercise" aria-label="Exercise">
    <div class="tabs" role="group" aria-label="Choose an exercise">
     <button data-task="warm" aria-pressed="true">Warm-up</button>
     <button data-task="blank" aria-pressed="false">Blank graph</button>
     <button data-task="paper" aria-pressed="false">O Level</button>
+   </div>
+   <div class="tabs" id="mathTabs" role="group" aria-label="Choose a writing page" hidden>
+    <button data-page="writing" aria-pressed="true">Fractions</button>
+    <button data-page="practice" aria-pressed="false">Copy &amp; edit</button>
+    <button data-page="blank" aria-pressed="false">Blank page</button>
    </div>
    <div class="figure" aria-hidden="true">
     <svg viewBox="0 0 530 268" id="scene" fill="none">
@@ -39,10 +46,11 @@
      </defs>
      <rect width="530" height="268" fill="#f3f7ff"/>
      <rect width="530" height="268" fill="url(#subgrid)"/><rect width="530" height="268" fill="url(#grid)"/>
+     <g id="axes">
      <path d="M49 248V17M22 226H510" stroke="#476086" stroke-width="1.75"/>
      <path d="M44 23l5-9 5 9m398 0" fill="#476086"/><path d="M505 221l10 5-10 5" fill="#476086"/>
      <g font-family="Georgia,serif" font-style="italic" font-size="20" fill="#314e7f"><text x="27" y="26">y</text><text x="503" y="248">x</text></g>
-     <g id="art"></g>
+     </g><g id="art"></g>
     </svg>
    </div>
    <div class="description" aria-live="polite">
@@ -63,11 +71,12 @@
    <a class="practice" href="graph.html?task=practice&amp;mode=two">Try the guided two-switch lesson</a>
   </section>
  </div>
- <footer>Work stays in this browser. Choose Finish to save a graph or copy your test notes.</footer>
+ <footer>Work stays in this browser. Choose Finish to save a copy. On this page, Space moves the highlight and Enter selects.</footer>
 </main>
 <dialog id="help" aria-labelledby="heading">
  <h2 id="heading">Test checklist</h2>
  <p>Try the same exercise with two different controls. You can use the keyboard to simulate switches.</p>
+ <div id="graphChecklist">
  <ol>
   <li>Place one point a small square too high. Choose <strong>Edit</strong> or press <strong>E</strong>, nudge it down and save. With two switches, Space immediately after plotting opens Edit.</li>
   <li>Try <strong>Undo</strong> and <strong>Redo</strong>. Check the coordinates.</li>
@@ -75,6 +84,16 @@
   <li>Choose <strong>Finish</strong> to review the graph. Copy the notes, add what was difficult and share them with your team yourself.</li>
  </ol>
  <p>Each launch mode and exercise has its own saved graph. Open the exercise name to restart. To test just one switch, use the One switch link directly.</p>
+ </div>
+ <div id="mathChecklist" hidden>
+ <ol>
+  <li>Open <strong>Fractions</strong>. Type 9x + 2 above the fraction bar. Check that all four characters stay together.</li>
+  <li>Choose <strong>Go to denominator</strong> and enter 12. In keyboard mode, use Tab to change boxes.</li>
+  <li>Keep the line, copy it, then change one symbol in the copy. Check that the first line stays intact.</li>
+  <li>Choose <strong>Finish</strong> to review both lines and save a copy. Compare the presses, mistakes and effort for each input method.</li>
+ </ol>
+ <p>Open the page name in Mathdesk to try powers or matrices, reset a page or return to Plotdesk.</p>
+ </div>
  <form method="dialog"><button>Done</button></form>
 </dialog>
 </body>

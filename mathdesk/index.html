@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#254ed5">
+<title>Mathdesk · Working paper</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.42 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--blue:#2852d5;--deep:#173ba8;--ink:#152745;--muted:#4b5e79;--edge:#d4deed;--back:#f2f5fb;--tint:#edf3ff;--green:#007258;--gap:clamp(14px,1.45vw,24px);--top:72px;--pad:clamp(14px,1.45vw,24px);color:var(--ink);background:var(--back)}
+body{margin:0}
+#mathHome{color:inherit;text-decoration:none}
+#mathHome:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
+@media(max-width:1080px){#drawGraph{display:none}}
+body.contrast{--ink:#081930;--muted:#203453;--edge:#8293a9;--blue:#163fc2;--tint:#e4edff;--back:#e6ebf4}
+[hidden]{display:none!important}
+button,select{color:inherit;cursor:pointer;touch-action:manipulation;font:inherit}
+button{display:inline-flex;gap:.5em;align-items:center;justify-content:center;padding:9px 15px;min-height:46px;min-width:44px;border-radius:11px;border:1px solid var(--edge);background:white;font-weight:610;line-height:1.25;user-select:none}
+button.plain{border-color:transparent;background:transparent}
+button.square{width:42px;min-width:40px;padding:0}
+button:hover:not(:disabled){background:#eaf0ff;border-color:#97adea;color:var(--deep)}
+button:active:not(:disabled){transform:translateY(1px);box-shadow:none!important}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #1a3c9b;outline-offset:2px;z-index:2}
+button:disabled{opacity:.37;cursor:default}
+button.primary{background:var(--blue);color:white;border-color:var(--blue);box-shadow:0 2px 3px #17368418}
+button.primary:hover:not(:disabled){color:white;background:var(--deep);border-color:var(--deep)}
+button.danger{color:#a52c26}
+button.soft{color:var(--deep);background:var(--tint);border-color:#bfd0fa}
+.icon{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{color:#213b67;border:1px solid #c6d3e6;background:white;border-radius:5px;font:600 .85rem/1.3 inherit;font-family:inherit;padding:2px 6px;white-space:nowrap;font-size:.85rem}
+.primary kbd{color:white;background:#ffffff18;border-color:#ffffff70}
+h1,h2,h3,p{margin:0}
+h1,h2{font-size:1.25rem;line-height:1.2;letter-spacing:-.036em;font-weight:690}
+.wide{width:min(100%,1540px);padding-inline:clamp(16px,3vw,54px);margin:auto}
+header{background:white;border-bottom:1px solid var(--edge)}
+.top,.brand,.headgroup,.sheetbar,.cluster,.keytop,.foot,.foot span,#lineTools,#editor,#coach,.spread,.guideIcon{display:flex;align-items:center}
+.top,.sheetbar,.keytop,.foot,.spread{justify-content:space-between}
+.top{min-height:calc(var(--top) - 1px);gap:10px}
+.headgroup{gap:12px}
+.brand{gap:11px;font-size:1.56rem;letter-spacing:-1.1px;font-weight:745}
+.brand svg{width:38px;height:38px}
+.divider{flex:none;width:1px;height:24px;margin:0 6px;background:var(--edge)}
+#pages{padding:9px;color:#354969}
+#finish{padding-inline:24px}
+main.wide{display:flex;flex-direction:column;padding-block:var(--gap);gap:14px;height:calc(100dvh - var(--top));min-height:624px;max-height:1150px}
+body.switch main.wide{min-height:684px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,38%,530px);gap:var(--gap);flex:1;min-height:0}
+.card{border:1px solid var(--edge);background:white;border-radius:18px;box-shadow:0 3px 7px #233e7305;min-width:0}
+.work{min-width:0;min-height:0;display:flex;flex-direction:column}
+#coach{padding:17px var(--pad);gap:15px;margin-bottom:var(--gap);background:#e8efff;border-color:#c6d6fc}
+#coach.success{background:#e1f6ef;border-color:#a4deca}
+.guideIcon{background:#fff;border:1px solid #c8d7fb;color:var(--blue);width:49px;height:49px;border-radius:14px;justify-content:center;flex:none}
+.guideIcon svg{width:25px;height:25px}
+.coachBody{flex:1}
+.stage{display:flex;gap:5px;align-items:center;color:var(--deep);font-size:.875rem;font-weight:650}
+.stage b{height:5px;width:19px;border-radius:4px;background:#becdef}
+.stage b:first-of-type{margin-left:8px}
+.stage b.on{background:var(--blue)}
+#coach h2{margin:4px 0 3px;font-size:clamp(1.22rem,1.65vw,1.52rem)}
+#coach p{color:#324c77;line-height:1.4}
+#coach.success .guideIcon,#coach.success .stage{color:var(--green)}
+#coach.success .stage b{background:#158a69}
+#coach.success .guideIcon{border-color:#aedace}
+#coach button{color:var(--deep);border-color:#b7c8ec}
+#sheet{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.sheetbar{padding:9px 15px 9px var(--pad);border-bottom:1px solid var(--edge)}
+#history button{min-height:40px;padding:4px;color:#324666}
+#history .divider{margin-inline:8px}
+#zoom{font-size:.92rem;min-width:52px}
+#paper{flex:1;min-height:115px;overflow:auto;position:relative;padding:18px 0 85px;background-image:linear-gradient(#e7effa 1px,transparent 1px),linear-gradient(90deg,#e7effa 1px,transparent 1px);background-size:24px 24px;scroll-padding:10px 24px;scrollbar-color:#c2cfe5 transparent}
+.contrast #paper{background-image:linear-gradient(#d4e0f0 1px,transparent 1px),linear-gradient(90deg,#d4e0f0 1px,transparent 1px)}
+#paper:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #6e91ef}
+.row{display:flex;align-items:center;gap:1.05rem;cursor:pointer;min-height:86px;min-width:100%;width:max-content;padding:13px 24px 13px 17px;border-left:5px solid transparent}
+.row.here{background:#ebf2ffbc;border-color:var(--blue)}
+.row:hover:not(.here){background:#eff4fb9c}
+.lineNumber{border:1px solid #dae3ef;background:white;border-radius:50%;height:33px;min-width:33px;font-weight:650;font-size:.92rem;display:inline-grid;place-items:center;color:var(--muted);position:sticky;left:9px;z-index:1}
+.here .lineNumber{color:white;background:var(--blue);border-color:var(--blue)}
+.math,.math *{box-sizing:border-box}
+.math{font-family:"Cambria Math",Cambria,"Times New Roman",serif;line-height:1.17;font-weight:400;white-space:nowrap;letter-spacing:0}
+.row .math{display:inline-flex;align-items:center;font-size:calc(var(--base,2.04rem) * var(--scale,1));min-height:1.7em}
+.seq,.expr,.lhs,.rhs,.node,.mat,.rad,.script,.vect{display:inline-flex;align-items:center;position:relative;vertical-align:middle}
+.seq{padding:.065em .07em;min-height:1.12em;border-radius:.16em}
+.expr{padding:.12em .15em}
+.sym{display:inline-block;white-space:pre;min-width:.1em;padding-inline:.018em}
+.sym.letter{font-style:italic;padding-right:.05em}
+.sym.op{padding-inline:.14em}
+.seq .sym.pick,.seq .node.pick{background:#c0d7ff;border-radius:.08em;color:#102c74}
+.frac{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;margin:0 .105em;min-width:1em}
+.frac>.seq{justify-content:center;padding:.08em .12em}
+.frac:before{order:1;content:'';display:block;width:100%;height:max(1.65px,.062em);background:currentColor;margin:.056em 0}
+.frac>.seq:last-child{order:2}
+.frac .frac,.mat .frac{font-size:.85em}
+.node.rad{align-items:stretch;margin-inline:.07em}
+.rad>.seq:last-child{border-top:.06em solid;margin-top:.1em;border-radius:0;min-width:.6em;padding-inline:.1em}
+.rootSign{align-self:stretch;width:.63em;min-height:1.28em;flex:none;margin-right:-.02em;margin-top:.09em}
+.node.vect{flex-direction:column;margin:0 .08em}
+.vect svg{height:.35em;min-width:1em;width:100%;margin-bottom:-.11em}
+.script,.rad>.idx{font-size:.73em;align-self:center;transform:translateY(-.56em);margin-right:.035em}
+.script.sub{transform:translateY(.45em)}
+.node:not(.script)+.script,.rad>.idx,.withbase>.script{align-self:flex-start;transform:translateY(-.3em)}
+.node:not(.script)+.script.sub,.withbase>.script.sub{align-self:flex-end;transform:translateY(.3em)}
+.script .seq{min-height:1em}
+:is(.seq,.withbase):has(>.script){padding-top:.23em}
+:is(.seq,.withbase):has(>.script.sub){padding-bottom:.23em}
+.mat{display:inline-grid;grid-template-columns:repeat(var(--cols),max-content);padding:.1em .26em;margin:0 .14em;column-gap:.19em;row-gap:.1em}
+.mat:before,.mat:after{position:absolute;top:.02em;bottom:.02em;width:.18em;content:'';border:solid currentColor;border-width:.06em 0 .06em .06em;left:0}
+.mat:after{right:0;left:auto;transform:scaleX(-1)}
+.mat.vector:before,.mat.vector:after{border-radius:100% 0 0 100%;width:.21em;border-width:0 0 0 .066em}
+.mat>.seq{justify-content:center;min-width:.78em}
+.slot{display:inline-block;width:.76em;height:.85em;border:1.5px dashed #6882ae;border-radius:.12em;vertical-align:middle}
+.placeholder{font:500 1rem/1.3 "Segoe UI",system-ui,sans-serif;color:var(--muted);padding-left:.25em}
+#paper .seq:hover:not(:has(.seq:hover)){background-color:#e1edff;box-shadow:inset 0 0 0 1px #95b6f4}
+#paper .seq.focused{background-color:#f6faff;box-shadow:0 0 0 2px var(--blue);color:#0f2f8e}
+.caret{position:relative;display:inline-flex;align-items:center;width:0;height:1em;align-self:center;pointer-events:none}
+.caret:before{content:'';height:1em;border-left:2px solid #1647d9;position:absolute;z-index:1}
+#editor{padding:10px var(--pad);gap:10px;background:#f0f5ff;border-top:1px solid #d8e4fe;justify-content:space-between}
+#focusArea{display:flex;flex:1;flex-direction:column;min-width:0;gap:2px}
+#partLabel{font-size:.87rem;color:var(--deep);font-weight:650}
+#magnify{display:flex;overflow:auto;font-size:2.15rem;min-height:46px;max-height:107px;align-items:safe center;padding:2px}
+#selection{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
+#selection button{font-size:.93rem;min-height:44px;padding:7px 10px}
+#lineTools{gap:10px;padding:15px var(--pad);border-top:1px solid var(--edge);background:white}
+#lineTools button{min-height:50px}
+#lineTools .danger{margin-left:auto}
+#lineTools .primary{flex:1;max-width:45%}
+.foot{gap:8px;margin:11px 3px 0;color:var(--muted);font-size:.89rem}
+.foot span{gap:6px}
+.foot .icon{width:17px;height:17px;color:var(--green)}
+#keyboard{display:flex;flex-direction:column;gap:clamp(10px,2.05vh,22px);padding:var(--pad);min-height:0}
+#backspace{font-size:.94rem;padding:8px 13px}
+#tabs{background:#eef2f9;border:1px solid #e6ebf2;padding:4px;border-radius:13px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+#tabs button{min-width:0;min-height:42px;background:none;border-color:transparent;color:#455977;padding:6px}
+#tabs button[aria-pressed=true]{background:#fff;color:var(--deep);border-color:#dce4f1;box-shadow:0 2px 3px #19377316}
+#keypad{display:grid;flex:1;min-height:0;gap:10px;grid-template-rows:repeat(4,minmax(0,1fr))}
+#keypad.letters{grid-template-rows:repeat(5,minmax(0,1fr));gap:8px}
+.keyrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;min-height:0}
+.letters .keyrow{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.keyrow button{min-width:0;min-height:0;font-size:clamp(1.45rem,3.35vh,2.05rem);padding:2px;box-shadow:0 3px 0 #d8e1f0;font-weight:550;color:#1b3154;border-color:#c8d6eb}
+.letters button,#keypad .mathkey{font-family:"Cambria Math",Cambria,serif;font-weight:500}
+.keyrow button.mathkey{font-size:1.65rem}
+.keyrow .mathkey.variable{font-style:italic}
+.keyrow button.accent,#forms button{background:#eef3ff;color:#1b43b8;border-color:#c4d4fc;box-shadow:0 3px 0 #cddbf9}
+#keypad button.label{font:600 .88rem "Segoe UI",system-ui,sans-serif}
+#keyboard button.pressed{background:#c4d7fe;box-shadow:none;transform:translateY(1px)}
+#forms{padding-top:clamp(9px,1.9vh,20px);border-top:1px solid var(--edge);margin-top:4px}
+#forms button{min-height:clamp(56px,8.6vh,78px);font-size:1.55rem;flex-direction:column;gap:2px;padding:4px 0}
+#forms small{font:600 .8rem/1.14 "Segoe UI",system-ui,sans-serif}
+#forms .icon{height:29px;width:32px;stroke-width:1.45}
+#move{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;padding-top:3px}
+#move button{min-height:48px;padding-inline:8px}
+#move .icon{width:23px;height:23px}
+#scan{font-size:1rem;display:flex;gap:16px;align-items:center;justify-content:center;background:#172c50;color:white;padding:9px 14px;border-radius:12px;position:sticky;top:2px;z-index:5}
+#scan kbd{margin-right:4px}
+#switchHelp{display:flex;gap:16px}
+.scanTarget:not(:disabled){outline:3px solid #e97400!important;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 0 6px #854400!important;border-radius:11px;position:relative;z-index:2}
+#paper .row.scanTarget{outline-offset:-4px;box-shadow:none!important}
+#paper .partTarget,#paper .partTarget:hover{background:#ffdf93!important;color:#512b00;outline:3px solid #a94a00;outline-offset:-1px;box-shadow:none!important;border-radius:.13em;z-index:2;position:relative}
+#paper .sym.partTarget{outline-width:2px}
+.switch #lineTools kbd{display:none}
+.switch #paper .seq.focused.partial{background:transparent;box-shadow:none;color:inherit}
+.switch .seq.partial>.pick{background:#b9d5ff;outline:2px solid var(--blue);border-radius:.09em}
+#selection:empty{display:none}
+#shortcuts,.shortScan :is(#keyboard,#lineTools,#selection,#coach button){display:none}
+.shortScan #shortcuts{display:flex;flex-direction:column;padding:var(--pad);gap:18px;min-height:0}
+#position{font-size:.95rem;color:var(--deep);font-weight:650;background:var(--tint);border-radius:14px;padding:4px 12px}
+#shortList{display:grid;gap:14px;flex:1;grid-auto-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);min-height:0}
+button.quick{justify-content:flex-start;padding:6px 18px;gap:16px;border:1px solid #c3d2ea;border-radius:14px;min-height:0;color:#193463;scroll-margin:60px 0 10px}
+.choiceIcon{background:#ebf1ff;color:var(--deep);display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px}
+.choiceIcon svg{width:24px;height:24px}
+.choiceText{text-align:left;min-width:0}
+.choiceText strong{font-size:clamp(1.13rem,2.4vh,1.48rem);font-weight:650;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.choiceText small{display:block;margin-top:4px;font-weight:450;color:var(--muted);font-size:.95rem;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.quick .into{transform:rotate(-90deg);margin-left:auto}
+.quick.scanTarget{background:#fff2cf!important;border-color:#f4ca74;color:#522500!important}
+.scanTarget .choiceIcon{background:#ffe0a1;color:#853400}
+.scanTarget small{color:#693a15}
+.quickKey .choiceText,.quickRow .choiceText{flex:1;text-align:center}
+.quickKey strong,.quickRow strong{font-size:clamp(1.3rem,3.5vh,1.8rem);white-space:pre}
+.quickKey small{margin-top:0}
+.shortScan #scanLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+.shortScan .node.partTarget{outline-offset:1px}
+.shortScan #shortList .scanTarget{border-radius:14px}
+#shortList.entryPad{grid-template-rows:repeat(3,minmax(58px,1fr)) minmax(62px,.7fr) 48px;gap:16px;align-content:stretch}
+.keyBand,.padActions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;min-width:0}
+.keyBand{padding:5px}
+.keyBand .padKey{min-width:0;min-height:0;font-size:clamp(1.5rem,3.6vh,2.1rem);padding:0;border-color:#bfcee6;color:#152f5d;background:#f9fbff;box-shadow:0 3px 0 #dce4f2}
+.keyBand:first-child .padKey{color:var(--deep);background:#eff4ff;font:normal 1.85rem 'Cambria Math',Cambria,serif}
+.keyBand:first-child .padKey:first-child{font-style:italic}
+.keyBand .padKey:hover{background:#e0ebff}
+.keyBand.scanTarget{background:#fff0cb}
+.keyBand.scanTarget .padKey{background:#fff9ed;border-color:#efc789;box-shadow:none}
+.padActions{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+.padActions .padNav,.padHint .padBack{justify-content:center;font-size:1rem;padding:5px 10px;gap:8px}
+.padActions #nav3{background:#ecf2ff;color:var(--deep)}
+.padHint{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:.98rem}
+.padHint button{width:100%;height:100%}
+@media(min-width:961px) and (max-height:825px){
+ #shortList{gap:12px}
+ .choiceText small{font-size:.89rem;margin-top:2px}
+ .choiceIcon{width:36px;height:36px}
+}
+#paper .partTarget .slot{border-color:#512b00}
+#message{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:6;padding:11px 20px;border-radius:12px;background:#172a4c;color:white;box-shadow:0 5px 18px #18274729;max-width:94vw;width:max-content}
+.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog{padding:23px;width:min(94vw,540px);border:none;border-radius:19px;color:var(--ink);box-shadow:0 16px 65px #12234844;max-height:92dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#101d3994}
+dialog .spread{margin-bottom:12px;gap:12px}
+dialog h2{font-size:1.48rem}
+dialog p{margin:8px 0 14px;color:var(--muted);line-height:1.55}
+dialog h3{font-size:1.05rem;margin-top:17px}
+dialog button.wideOption{width:100%;margin-block:6px;justify-content:flex-start;text-align:left;padding:14px;gap:15px}
+.wideOption small{display:block;font-weight:450;margin-top:4px;font-size:.95rem;line-height:1.4;color:var(--muted)}
+dialog button[aria-pressed=true]{border-color:#6888ee;background:#edf3ff;color:var(--deep)}
+dialog .pair{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+.pair button{flex:1}
+dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 1px;border-bottom:1px solid var(--edge);font-weight:600}
+.setting button{min-width:80px}
+.stepper{display:flex;gap:9px;align-items:center}
+.stepper b{min-width:25px;text-align:center}
+.stepper button{min-width:44px;padding:8px}
+#dialog.review{width:min(94vw,780px)}
+.sheetPreview{max-height:46vh;overflow:auto;border:1px solid var(--edge);border-radius:12px}
+.sheetPreview .row{padding-block:6px}
+.clean .row{border-color:transparent;cursor:auto;min-height:60px;gap:1.4rem}
+.clean .row+.row{border-top:1px solid #ecf0f6}
+.clean .row .math{font-size:26px}
+.clean .lineNumber{color:#425370;background:white;border-color:transparent;position:static}
+#report{margin-block:12px;font-size:.96rem;color:var(--muted)}
+@media(min-width:961px) and (max-height:775px){
+ :root{--top:62px;--gap:12px;--pad:15px}
+ .brand svg{width:34px;height:34px}
+ #coach{padding-block:12px}
+ .sheetbar{padding-block:5px}
+ #lineTools{padding-block:11px}
+ #lineTools button{min-height:46px}
+ #editor{padding-block:6px}
+ .row{min-height:74px;padding-block:9px}
+ #paper{padding-top:10px}
+ #keyboard{gap:12px}
+ #forms button{min-height:57px}
+ .foot{margin-top:8px}
+}
+@media(max-width:1100px){
+ #lineTools button{padding-inline:10px;gap:6px}
+ #lineTools kbd{display:none}
+ .headgroup{gap:6px}
+ .keyrow{gap:8px}
+ #selection .icon{display:none}
+}
+@media(max-width:960px){
+ :root{--pad:14px;--gap:15px;--top:64px}
+ .wide{padding-inline:16px}
+ .brand{font-size:1.32rem;gap:7px}
+ .brand svg{width:32px;height:32px}
+ .headgroup{gap:5px}
+ button{padding:8px 12px}
+ .headgroup .divider,#help span,#modes span{display:none}
+ .layout{display:flex;flex-direction:column}
+ main.wide,body.switch main.wide{min-height:0;height:auto;max-height:none;max-width:750px}
+ #sheet{min-height:350px;flex:auto}
+ #paper{height:clamp(170px,28vh,380px);flex:auto}
+ #keyboard{flex:auto}
+ .keyrow button{min-height:52px}
+ #forms button{min-height:65px}
+ #lineTools .primary{max-width:225px}
+ #scan{flex-wrap:wrap;gap:6px 10px}
+ .shortScan #shortcuts{gap:10px;padding:14px}
+ .shortScan #sheet{min-height:0}
+ .shortScan #paper{height:clamp(140px,24dvh,250px);padding-block:4px 26px}
+ .shortScan #shortList{grid-auto-rows:minmax(51px,auto);gap:11px}
+ .shortScan #shortList.entryPad{grid-template-rows:repeat(3,64px) 54px 45px;gap:12px}
+ button.quick{padding:5px 10px;gap:10px}
+ .choiceIcon{width:33px;height:33px;border-radius:9px}
+ .choiceIcon svg{width:20px;height:20px}
+ .choiceText strong{font-size:1.04rem}
+ .quickKey strong,.quickRow strong{font-size:1.27rem}
+ .choiceText small{font-size:.82rem;margin-top:0}
+ .shortScan #scan{flex-wrap:nowrap}
+ .shortScan #scanLabel{flex:0 1 auto}
+ .shortScan #switchHelp{flex:none}
+ .shortScan .foot{display:none}
+}
+@media(max-width:570px){
+ :root{--pad:10px;--gap:10px;--top:57px}
+ .wide{padding-inline:9px}
+ .top{gap:4px}
+ .headgroup{gap:2px}
+ .brand span,#hint,#switchHelp i,#modes .down{display:none}
+ #help,#modes{padding:6px;min-width:36px;min-height:42px;border-color:transparent}
+ #finish{padding:8px 11px;min-width:0;min-height:40px;font-size:.95rem}
+ #pages{font-size:.925rem;padding-inline:6px;min-width:38px}
+ #pages .icon{width:16px}
+ #coach{gap:10px;padding:9px 13px;border-radius:14px}
+ #coach .guideIcon{display:none}
+ #coach h2{font-size:1.16rem;margin-block:3px}
+ #coach p{font-size:.95rem}
+ #coach button{font-size:.88rem;min-width:76px;padding:7px}
+ .stage{font-size:.81rem}
+ h1,h2{font-size:1.1rem}
+ #history .divider{display:none}
+ #history button{min-width:33px;width:auto;min-height:39px;padding:5px}
+ #history .icon{width:19px}
+ #history #zoom{min-width:40px;font-size:.83rem;padding-inline:0}
+ .sheetbar{padding:3px 7px 3px 13px}
+ #sheet{min-height:0;border-radius:15px}
+ #paper{height:clamp(150px,20.5dvh,235px);padding:4px 0 45px;background-size:20px 20px}
+ .row{padding:7px 10px;min-height:58px;gap:10px;border-left-width:3px}
+ .row .math{--base:clamp(1.05rem,5.9vw,1.48rem)}
+ .lineNumber{height:26px;min-width:26px;font-size:.8rem;left:4px}
+ #lineTools{gap:5px;padding:9px}
+ #lineTools button{font-size:.9rem;min-height:43px;min-width:36px;padding:6px 9px;gap:5px}
+ #lineTools button .icon{width:18px}
+ #lineTools button:not(.primary):not(.danger) .icon{display:none}
+ #lineTools .primary{max-width:45%}
+ .foot{font-size:.83rem;margin:6px 2px 0;display:none}
+ #keyboard{gap:10px;border-radius:15px;padding:10px 11px 13px}
+ #backspace{min-height:40px;font-size:.91rem;padding:7px 10px}
+ #tabs button{font-size:.93rem;min-height:37px}
+ #keypad,#keypad.letters{gap:7px}
+ .keyrow,.letters .keyrow{gap:6px}
+ .keyrow button,.letters .keyrow button{min-height:44px;font-size:1.35rem}
+ #keypad button.label{font-size:.76rem}
+ #keypad .mathkey{font-size:1.42rem}
+ #forms{padding-top:8px;margin-top:1px}
+ #forms button{min-height:51px}
+ #forms .icon{height:22px}
+ #forms small{font-size:.72rem}
+ #move button{min-height:43px;font-size:.93rem}
+ #move{gap:7px}
+ #editor{padding-block:5px;gap:7px}
+ #selection{gap:4px;max-width:51%}
+ #selection button{font-size:.8rem;padding-inline:8px;min-height:39px}
+ #partLabel{font-size:.79rem}
+ #magnify{font-size:1.7rem;min-height:31px;max-height:74px}
+ #scan{font-size:.88rem;gap:3px 8px;padding:6px}
+ #switchHelp{gap:9px}
+ #scan kbd{font-size:.77rem;padding-inline:4px}
+ dialog{padding:15px}
+ .shortScan #coach{padding:8px 12px}
+ .shortScan #coach .stage{display:none}
+ .shortScan #coach h2{font-size:1rem;margin:0}
+ .shortScan #coach p{font-size:.87rem}
+ .shortScan #shortcuts{padding:10px 12px 13px;border-radius:15px;gap:8px}
+ .shortScan #position{font-size:.84rem}
+ .shortScan #shortList{grid-auto-rows:minmax(46px,auto)}
+ .shortScan #shortList.entryPad{grid-template-rows:repeat(3,55px) 49px 41px;gap:10px}
+ .keyBand{gap:5px;padding:4px}
+ .padActions{gap:11px}
+ .padActions .padNav,.padHint .padBack{font-size:.91rem;gap:5px;padding:5px}
+ .padActions #nav3 .icon{display:none}
+ .padHint{font-size:.89rem}
+ .shortScan #shortList .quickKey small{display:none}
+ .shortScan #scan{gap:8px}
+ .shortScan #paper{height:clamp(126px,20dvh,184px)}
+}
+@media(max-width:360px){#lineTools .icon:not(.danger .icon),#history #zoom{display:none}#pages{font-size:.85rem}#lineTools button{font-size:.83rem;padding-inline:6px}#forms small{font-size:.67rem}.brand svg{width:26px;height:26px}}
+@media print{
+ body>*:not(#printed){display:none!important}
+ html,body,#printed{background:white;color:#000;width:100%;margin:0}
+ #printed{display:block!important}
+ .clean .row{break-inside:avoid}
+ .clean .row .math{font-size:19pt}
+ dialog::backdrop{background:transparent}
+}
+
+</style>
+</head>
+<body data-site="true">
+<header><div class="wide top">
+  <div class="headgroup">
+    <a class="brand" id="mathHome" aria-label="Maths practice home"><svg aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#2854d9"/><g fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"><path d="M9.5 14h8M13.5 10v8M24 25h7M24 30h7"/><path d="M10 31 30 9" stroke="#b6d6ff"/></g></svg><span>Mathdesk</span></a>
+    <span class="divider"></span><button id="pages" class="plain" aria-haspopup="dialog"></button>
+    <button id="drawGraph" class="soft" hidden>Draw a graph</button>
+  </div>
+  <nav id="siteTools" class="headgroup" aria-label="Workspace">
+    <button id="modes" aria-haspopup="dialog"></button>
+    <button id="help" class="plain" aria-label="Guide" aria-haspopup="dialog"></button>
+    <button id="finish" class="primary" aria-haspopup="dialog">Finish</button>
+  </nav>
+</div></header>
+<main class="wide">
+  <aside id="scan" hidden aria-label="Switch controls"><div id="switchHelp"></div><strong id="scanLabel"></strong></aside>
+  <div class="layout">
+    <section class="work" aria-label="Maths working">
+      <div id="coach" class="card" aria-live="polite"></div>
+      <div id="sheet" class="card">
+        <div class="sheetbar"><h1>Your working</h1>
+          <div id="history" class="cluster">
+            <button id="undo" class="plain square" aria-label="Undo"></button>
+            <button id="redo" class="plain square" aria-label="Redo"></button>
+            <span class="divider"></span>
+            <button id="smaller" class="plain square" aria-label="Zoom out"></button>
+            <button id="zoom" class="plain" aria-label="Reset zoom">100%</button>
+            <button id="larger" class="plain square" aria-label="Zoom in"></button>
+          </div>
+        </div>
+        <div id="paper" role="region" tabindex="0" aria-label="Maths paper. Type a number or letter to write. Press E to edit a line."></div>
+        <div id="editor" hidden>
+          <div id="focusArea"><span id="partLabel"></span><div id="magnify" class="math"></div></div>
+          <div id="selection" class="cluster"></div>
+        </div>
+        <div id="lineTools"></div>
+      </div>
+      <div class="foot"><span id="saved"></span><span id="hint"></span></div>
+    </section>
+    <section id="keyboard" class="card" aria-labelledby="kbtitle">
+      <div class="keytop"><h2 id="kbtitle">Maths keyboard</h2><button id="backspace" aria-label="Backspace"></button></div>
+      <div id="tabs" aria-label="Keyboard layouts" role="group">
+        <button id="numbers">Numbers</button><button id="letters">Letters</button><button id="symbols">Symbols</button>
+      </div>
+      <div id="keypad"></div>
+      <div id="forms" class="keyrow" aria-label="Maths structures"></div>
+      <div id="move" aria-label="Move the cursor">
+        <button id="left" aria-label="Move left"></button><button id="right" aria-label="Move right"></button>
+        <button id="next">Next box</button>
+      </div>
+    </section>
+    <section id="shortcuts" class="card" aria-labelledby="shortTitle">
+      <div class="spread"><h2 id="shortTitle"></h2><span id="position"></span></div>
+      <div id="shortList"></div>
+    </section>
+  </div>
+</main>
+<div id="message" hidden role="status"></div>
+<div id="speech" aria-live="polite" class="sr"></div>
+<dialog aria-labelledby="modalTitle" id="dialog"></dialog>
+<div id="printed" hidden></div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const cp=x=>JSON.parse(JSON.stringify(x))
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+const newPart=(t,...a)=>({t,a})
+const fraction=(n='',d='')=>newPart('frac',[...n],[...d])
+const matrix=(r,c,vector=false)=>({t:'matrix',r,c,vector,a:Array.from({length:r*c},()=>[])})
+const example=(n='5x')=>[fraction('9(x+2)','4'),'+',fraction(n,'6'),'−',fraction('3x−5','12')]
+const pageNames={practice:'Copy practice',blank:'Blank page',writing:'Write fractions',powers:'Powers & roots',matrix:'Matrices'}
+const query=new URLSearchParams(location.search)
+const validPage=p=>Object.hasOwn(pageNames,p)
+const key='mathdesk:v1:'
+let available=true
+function read(id){
+ try{return JSON.parse(localStorage.getItem(key+id))}
+ catch{available=false;return null}
+}
+function save(id,val){
+ try{localStorage.setItem(key+id,JSON.stringify(val));if(id.startsWith('page:'))available=true}
+ catch{available=false}
+}
+const prefs={zoom:100,contrast:false,interval:1800,guard:true,...read('settings')}
+const stateFor=lines=>({lines,line:0,path:[],pos:lines[0].length,mark:null})
+function fresh(name){
+ if(name==='writing')return stateFor([[fraction()]])
+ if(name==='practice')return stateFor([example()])
+ if(name==='powers')return stateFor([['y','=',newPart('root',['x',newPart('power',['2']),'+','9'])]])
+ if(name==='matrix'){
+   let m=matrix(2,2);m.a=[['2'],['−','1'],['3'],['4']]
+   return stateFor([['A','=',m]])
+ }
+ return stateFor([[]])
+}
+function loadPage(n){
+ const s=read('page:'+n)
+ if(s&&Array.isArray(s.lines)&&Array.isArray(s.lines[s.line]))return {...s,path:[],pos:s.lines[s.line].length,mark:null}
+ return fresh(n)
+}
+const startPage=query.get('page')||document.body.dataset.startPage
+let page=validPage(startPage)?startPage:validPage(read('last'))?read('last'):'practice'
+let S=loadPage(page), past=[],future=[],snapshot=null,layout='numbers',caps=false
+let infoTimer=0,speechTimer=0
+const say=s=>{clearTimeout(speechTimer);speechTimer=setTimeout(()=>$('speech').textContent=s,65)}
+function tell(s){
+ clearTimeout(infoTimer);$('message').textContent=s;$('message').hidden=false
+ infoTimer=setTimeout(()=>$('message').hidden=true,2400)
+}
+const line=()=>S.lines[S.line]
+function at(path=S.path){
+ let a=line()
+ for(let i=0;i<path.length;i+=2)a=a[path[i]].a[path[i+1]]
+ return a
+}
+const owner=(p=S.path)=>p.length?at(p.slice(0,-2))[p.at(-2)]:null
+const editing=()=>!!snapshot
+const hasSel=()=>S.mark!==null&&S.mark!==S.pos
+const start=()=>hasSel()?Math.min(S.pos,S.mark):S.pos
+const end=()=>hasSel()?Math.max(S.pos,S.mark):S.pos
+function locate(path,pos=null,all=false){
+ S.path=[...path];S.pos=pos??at().length;S.mark=all&&S.pos?0:null
+}
+function selectLine(i){S.line=i;locate([]);snapshot=null}
+function label(p=S.path){
+ if(!p.length)return 'Line '+(S.line+1)
+ const obj=owner(p),i=p.at(-1)
+ if((obj.t==='power'||obj.t==='sub')&&obj.a.length===2&&!i)return 'Base'
+ if(obj.t==='matrix')return 'Row '+(1+Math.floor(i/obj.c))+', column '+(i%obj.c+1)
+ if(obj.t==='frac'){
+  const arr=at(p.slice(0,-2)),n=arr.slice(0,p.at(-2)).filter(x=>x.t==='frac').length+1
+  return (i?'Denominator':'Numerator')+(arr.filter(x=>x.t==='frac').length>1?' '+n:'')
+ }
+ return {power:'Exponent',sub:'Subscript',root:'Inside root',nth:i?'Inside root':'Root index',arrow:'Vector'}[obj.t]||'Box'
+}
+function storeState(){
+ save('page:'+page,{line:S.line,lines:S.lines});save('last',page)
+}
+function push(stack,item){
+ stack.push(cp(item))
+ if(stack.length>90)stack.shift()
+}
+function change(fn){
+ let old=cp(S)
+ fn()
+ if(!same(old.lines,S.lines)){
+  push(past,old);future=[];storeState()
+ }
+ draw()
+}
+function historyMove(redo=false){
+ const from=redo?future:past,to=redo?past:future
+ if(!from.length)return tell(redo?'Nothing to redo':'Nothing to undo')
+ push(to,S);S=from.pop();snapshot=null
+ if(S.path.length||!line().length){snapshot=cp(S)}else locate([])
+ storeState();draw();say(redo?'Redone':'Undone')
+}
+const coachTarget=()=>page==='practice'&&S.line===1&&same(S.lines[0],example())&&same(line(),example())
+const achieved=()=>same(S.lines[0],example())&&same(S.lines[1],example('7x'))
+function enterEdit(target=false){
+ if(editing())return
+ snapshot=cp(S)
+ if(target&&coachTarget())locate([2,0],null,true)
+ else if(target&&page==='powers'&&line()[2]?.t==='root'&&line()[2].a[0][1]?.t==='power')locate([2,0,1,line()[2].a[0][1].a.length-1],null,true)
+ else if(target&&line().some(x=>typeof x==='object'))locate([line().findIndex(x=>typeof x==='object'),0],null,true)
+ else locate([])
+}
+function duplicate(){
+ if(S.lines.length>=100)return tell('This page has 100 lines. Download a copy before starting again.')
+ change(()=>{
+  const copy=cp(line())
+  S.lines.splice(S.line+1,0,copy);selectLine(S.line+1);enterEdit(true)
+ })
+ say('Copied to line '+(S.line+1)+'. '+label()+(hasSel()?' selected.':''))
+}
+function addLine(){
+ if(S.lines.length>=100)return tell('This page has 100 lines.')
+ change(()=>{S.lines.splice(S.line+1,0,[]);selectLine(S.line+1);enterEdit()})
+ say('New line '+(S.line+1))
+}
+function done(){
+ selectLine(S.line);storeState();draw();say('Line '+(S.line+1)+' saved')
+}
+function cancel(){
+ if(!editing())return
+ const prev=snapshot
+ snapshot=null
+ change(()=>{S=cp(prev);selectLine(S.line)})
+ say('Edit cancelled')
+}
+function removeLine(){
+ change(()=>{
+  S.lines.splice(S.line,1)
+  if(!S.lines.length)S.lines=[[]]
+  selectLine(Math.min(S.line,S.lines.length-1))
+  if(!line().length)enterEdit()
+ })
+ tell('Line removed. Undo to restore.')
+}
+function focusPage(){
+ if(!line().length)enterEdit()
+ else if(page==='writing'&&S.lines.length===1&&same(line(),[fraction()]))enterEdit(true)
+}
+function restart(){
+ change(()=>{S=fresh(page);snapshot=null;focusPage()})
+}
+function openPage(id){
+ storeState();page=id;S=loadPage(page);past=[];future=[];layout='numbers';snapshot=null
+ focusPage()
+ storeState();draw()
+}
+function replaceSelection(tokens){
+ const a=at(),i=start(),n=end()-i
+ a.splice(i,n,...tokens);S.pos=i+tokens.length;S.mark=null
+}
+function type(input){
+ enterEdit()
+ const symbols=[...input.replaceAll('-','−').replaceAll('*','×').replaceAll(' ','\u2009')]
+ if(at().length+symbols.length>400)return tell('Use a new line for more working.')
+ change(()=>replaceSelection(symbols))
+}
+function put(t,object=null,wrap=false){
+ enterEdit()
+ if(S.path.length>=20)return tell('This expression has 10 nested boxes.')
+ change(()=>{
+  let a=at(),s=start(),e=end()
+  if(wrap&&t==='frac'&&s===e&&s>0){
+   let j=s-1
+   if(a[j]===')'){
+    let count=1
+    while(j>0&&count){--j;if(a[j]===')')count++;if(a[j]==='(')count--}
+    if(count)j=s
+   }else{
+    const atom=v=>typeof v==='object'||/^[A-Za-z0-9.πθ]$/.test(v)
+    if(!atom(a[j]))j=s
+    else while(j>0&&atom(a[j-1]))j--
+   }
+   s=j
+  }
+  const data=a.slice(s,e)
+  const script=(t==='power'||t==='sub')&&(data.length||!s||/^[+−×÷=<>≤≥≠±(,]$/.test(a[s-1]))
+  const x=object||(script?newPart(t,data,[]):t==='frac'?fraction():t==='nth'?newPart(t,[],[]):newPart(t,[]))
+  if(wrap&&t==='frac')x.a[0]=data
+  a.splice(s,e-s,x)
+  locate([...S.path,s,data.length&&(script||wrap&&t==='frac')?1:0],0)
+ })
+}
+function erase(forward=false){
+ enterEdit()
+ change(()=>{
+  const a=at()
+  if(hasSel())return replaceSelection([])
+  const i=S.pos-(forward?0:1)
+  if(i<0||i>=a.length){
+   if(S.path.length){
+    const p=S.path.slice(0,-2),j=S.path.at(-2),parent=owner(),empty=parent.a.every(v=>!v.length)
+    if(empty){at(p).splice(j,1);locate(p,j)}
+    else if(!forward&&S.path.at(-1)>0)locate([...p,j,S.path.at(-1)-1])
+    else locate(p,j+(forward?1:0))
+   }
+   return
+  }
+  if(typeof a[i]==='object'&&a[i].a.some(x=>x.length)){S.mark=i;S.pos=i+1;say('Structure selected. Delete again to remove.');return}
+  a.splice(i,1);locate(S.path,i)
+ })
+}
+function move(d,extend=false){
+ enterEdit()
+ if(extend){
+  if(S.mark===null)S.mark=S.pos
+  S.pos=Math.max(0,Math.min(at().length,S.pos+d))
+ }else if(hasSel())locate(S.path,d<0?start():end())
+ else{
+  const a=at(),i=S.pos+(d<0?-1:0)
+  if(i>=0&&i<a.length){
+   const node=a[i]
+   if(typeof node==='object')locate([...S.path,i,d<0?node.a.length-1:0],d<0?null:0)
+   else locate(S.path,S.pos+d)
+  }else if(S.path.length){
+   const n=S.path.at(-1)+d
+   if(n>=0&&n<owner().a.length)locate([...S.path.slice(0,-1),n],d<0?null:0)
+   else leaveBox(d)
+  }
+ }
+ draw()
+}
+function leaveBox(d=1){
+ if(S.path.length)locate(S.path.slice(0,-2),S.path.at(-2)+(d>0?1:0))
+ else locate([],d===1?null:0)
+}
+function stepBox(d=1){
+ enterEdit()
+ let p=S.path.slice(),i=S.pos+(d<0?-1:0)
+ if(p.length){
+  if(hasSel()){
+   for(let j=d===1?start():end()-1;j>=start()&&j<end();j+=d){
+    const child=at()[j]
+    if(child.a){locate([...p,j,d===1?0:child.a.length-1],null,true);draw();return}
+   }
+  }
+  const parent=owner(),child=p.at(-1)+d
+  if(child>=0&&child<parent.a.length){
+   locate([...p.slice(0,-1),child],null,true);draw();return
+  }
+  leaveBox(d);draw();return
+ }
+ for(let j=i;j>=0&&j<line().length;j+=d){
+  const node=line()[j]
+  if(node.a){locate([j,d===1?0:node.a.length-1],null,true);draw();return}
+ }
+ const indices=line().map((v,i)=>v.a?i:-1).filter(i=>i>=0)
+ if(indices.length){const j=d===1?indices[0]:indices.at(-1);locate([j,d===1?0:line()[j].a.length-1],null,true)}
+ else locate([],d===1?null:0)
+ draw()
+}
+function vertical(d){
+ if(editing()&&S.path.length){
+  const o=owner(),to=S.path.at(-1)+(o.c||1)*d
+  if(to>=0&&to<o.a.length){locate([...S.path.slice(0,-1),to],null,true);draw();return}
+ }
+ const n=S.line+d
+ if(n<0||n>=S.lines.length)return
+ selectLine(n);storeState();draw()
+}
+function matrixPath(){
+ for(let p=S.path.slice();p.length;p=p.slice(0,-2))if(owner(p).t==='matrix')return p
+ return null
+}
+function resize(p,r,c){
+ const old=owner(p),m=matrix(r,c,old.vector&&c===1)
+ for(let i=0;i<old.a.length;i++){
+  const row=Math.floor(i/old.c),col=i%old.c
+  if(row>=r||col>=c){if(old.a[i].length)return false}
+  else m.a[row*c+col]=old.a[i]
+ }
+ change(()=>{
+   at(p.slice(0,-2))[p.at(-2)]=m
+   locate([...p.slice(0,-1),Math.min(r-1,Math.floor(p.at(-1)/old.c))*c+Math.min(c-1,p.at(-1)%old.c)],null,true)
+ })
+ return true
+}
+function plain(expr){
+ return expr.map(x=>{
+  if(typeof x==='string')return x
+  const a=x.a.map(c=>plain(c)||'□')
+  switch(x.t){
+   case 'frac':return '('+a[0]+')/('+a[1]+')'
+   case 'power':case 'sub':return (a.length>1?a[0]:'')+(x.t==='power'?'^':'_')+'('+a.at(-1)+')'
+   case 'root':return '√('+a[0]+')'
+   case 'nth':return 'root('+a[0]+', '+a[1]+')'
+   case 'arrow':return 'vec('+a[0]+')'
+   case 'matrix':return '['+Array.from({length:x.r},(_,r)=>a.slice(r*x.c,r*x.c+x.c).join(', ')).join(' | ')+']'
+  }
+ }).join('')
+}
+
+</script>
+<script>
+'use strict'
+const icons={
+ more:'<circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/>',
+ edit:'<path d="m4 20 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z M14 6l4 4"/>',
+ add:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ close:'<path d="M6 6l12 12M6 18 18 6"/>',chev:'<path d="m6 9 6 6 6-6"/>',
+ trash:'<path d="M4 6h16m-11 0V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/>',
+ help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.8 2.8 0 1 1 4.4 2.2C12.5 12 12 12.3 12 14m0 3v.1"/>',
+ keyboard:'<rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.2M8.5 9h.2M12 9h.2M15.5 9h.2M19 9h.2M5 12h.2M8.5 12h.2M12 12h.2M15.5 12h.2M19 12h.2M8 15.5h8"/>',
+ two:'<rect x="1.5" y="6" width="8.5" height="12" rx="2"/><rect x="14" y="6" width="8.5" height="12" rx="2"/><path d="M5 15h1.5M17.5 15H19"/>',
+ one:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',
+ undo:'<path d="m9 5-6 6 6 6M4 11h10a6 6 0 0 1 6 6v2"/>',redo:'<path d="m15 5 6 6-6 6m5-6H10a6 6 0 0 0-6 6v2"/>',
+ backspace:'<path d="m2 12 6-8h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8zM12 9l6 6m-6 0 6-6"/>',
+ left:'<path d="m10 5-7 7 7 7M3 12h18"/>',right:'<path d="m14 5 7 7-7 7M3 12h18"/>',
+ done:'<path d="m4 12 5 5L20 6"/>',saved:'<circle cx="12" cy="12" r="9.5"/><path d="m7.8 12 3 3 5.8-6"/>',
+ frac:'<path d="M4 12h16"/><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="9" y="16" width="6" height="6" rx="1"/>',
+ power:'<path d="M3.5 11q2-3 4 1l2 6q1 3 4 0M3 19l10-10"/><rect x="15" y="2" width="6" height="6" rx="1"/>',
+ sub:'<path d="M3.5 6q2-3 4 1l2 6q1 3 4 0M3 14 13 4"/><rect x="15" y="15" width="6" height="6" rx="1"/>',
+ root:'<path d="m2 12 3-1 3 9 4-16h10"/><rect x="14" y="9" width="6" height="7" rx="1"/>',
+ matrix:'<path d="M6 3H3v18h3m12 0h3V3h-3"/><circle cx="9" cy="8" r="1.15"/><circle cx="15" cy="8" r="1.15"/><circle cx="9" cy="16" r="1.15"/><circle cx="15" cy="16" r="1.15"/>',
+ next:'<path d="M3 12h13m-6-6 6 6-6 6m11-13v14"/>',blank:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9h8m-8 5h4"/>',
+ select:'<path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M8 20H5a1 1 0 0 1-1-1v-3m12 4h3a1 1 0 0 0 1-1v-3M9 10h6v4H9z"/>'
+}
+const icon=(id,cl='')=>`<svg aria-hidden="true" class="icon ${cl}" viewBox="0 0 24 24">${icons[id]||''}</svg>`
+const btn=(id,text,cls='',label='',more='')=>`<button type="button" id="${id}" class="${cls}" ${label?`aria-label="${esc(label)}" title="${esc(label)}"`:''} ${more}>${text}</button>`
+const setHTML=(id,html)=>{
+ const el=$(id)
+ if(el._last!==html){el.innerHTML=html;el._last=html}
+}
+const modeNames={keyboard:'Keyboard & touch',two:'Two switches',one:'One switch'}
+const initialMode=query.get('mode')||document.body.dataset.mode
+let mode=['one','two'].includes(initialMode)?initialMode:'keyboard'
+const D=$('dialog')
+let modal='',matrixEdit=null,rows=2,cols=2
+const blankMark='<span class="slot"></span>'
+const verticalBar='<span class="caret"></span>'
+const eqPath=(p,q)=>p.length===q.length&&p.every((n,i)=>n===q[i])
+const atomNames={'+':'Plus','−':'Minus','÷':'Divide','×':'Multiply','=':'Equals','(':'Left bracket',')':'Right bracket','.':'Decimal point','∪':'Union','∩':'Intersection','∈':'Element of','∉':'Not an element of','⊂':'Subset','⊆':'Subset or equal','∅':'Empty set','≤':'Less than or equal','≥':'Greater than or equal','≠':'Not equal','±':'Plus or minus','∞':'Infinity','∠':'Angle','π':'Pi','θ':'Theta','°':'Degrees'}
+function glyph(x){
+ const cls=/^[a-zA-Zθπ]$/.test(x)?'letter':/^[+−×=÷±≤≥<>≠∪∩∈∉⊂⊆]$/.test(x)?'op':''
+ return `<span class="sym ${cls}">${esc(x)}</span>`
+}
+function sequence(a,p,active,preview=false,extra=''){
+ const selected=active&&eqPath(p,S.path)
+ let out=''
+ for(let i=0;i<a.length;i++){
+  const x=a[i],pick=selected&&i>=start()&&i<end()
+  if(selected&&!hasSel()&&i===S.pos)out+=verticalBar
+  if(i===0&&p.length===0&&!preview)out+='<span class="align"></span>'
+  if(x==='='&&p.length===0&&!preview&&!out.includes('class="equals"'))out+='<span class="equals"></span>'
+  if(typeof x==='string'){
+   out+=glyph(x).replace('class="sym ',`data-i="${i}" class="sym ${pick?'pick ':''}`)
+   continue
+  }
+  const child=(j,cl='')=>sequence(x.a[j],[...p,i,j],active,preview,cl)
+  let body='',cl='',style=''
+  if(x.t==='frac'){cl='frac';body=child(0)+child(1)}
+  if(x.t==='power'||x.t==='sub'){
+   if(x.a.length===2){cl='withbase';body=child(0)+'<span class="script '+x.t+'">'+child(1)+'</span>'}
+   else{cl='script '+x.t;body=child(0)}
+  }
+  if(x.t==='root'||x.t==='nth'){
+   cl='rad';body=(x.t==='nth'?child(0,'idx'):'')+'<svg class="rootSign" viewBox="0 0 20 42" preserveAspectRatio="none"><path d="M0 24l5-3 5 18L18 1h2" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>'+child(x.a.length-1)
+  }
+  if(x.t==='arrow'){
+   cl='vect';body='<svg viewBox="0 0 40 10" preserveAspectRatio="none"><path d="M1 5H38L31 1m7 4-7 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'+child(0)
+  }
+  if(x.t==='matrix'){
+   cl='mat'+(x.vector?' vector':'');style=`style="--cols:${x.c}"`;body=x.a.map((_,j)=>child(j)).join('')
+  }
+  out+=`<span data-i="${i}" class="node ${cl}${pick?' pick':''}" ${style}>${body}</span>`
+ }
+ if(selected&&!hasSel()&&S.pos===a.length)out+=verticalBar
+ if(!a.length)out+=p.length||preview?blankMark:'<span class="placeholder">Type or use the maths keyboard</span>'
+ const partial=selected&&hasSel()&&end()-start()<a.length
+ return `<span class="seq ${selected?'focused':''}${partial?' partial':''} ${extra}" data-path="${p.join('.')}">${out}</span>`
+}
+function renderLines(clean=false){
+ return S.lines.map((a,i)=>{
+  const selected=!clean&&i===S.line
+  return `<div class="row ${selected?'here':''}" ${clean?'':`id="line${i}" data-line="${i}" role="button" aria-label="Line ${i+1}. ${esc(plain(a)||'Empty')}" aria-pressed="${selected}"`}><span class="lineNumber">${i+1}</span><span class="math">${clean&&!a.length?'':sequence(a,[],selected&&editing()&&!picker)}</span></div>`
+ }).join('')
+}
+function align(box){
+ const entries=[]
+ let width=0
+ for(const el of box.querySelectorAll('.row>.math')){
+  el.style.marginLeft=''
+  const eq=el.querySelector('.equals')
+  if(eq){
+   const size=eq.getBoundingClientRect().left-el.getBoundingClientRect().left
+   width=Math.max(size,width);entries.push([el,size])
+  }
+ }
+ for(const [el,size] of entries)el.style.marginLeft=(width-size)+'px'
+}
+function keepVisible(container,target){
+ if(!target)return
+ const r=target.getBoundingClientRect(),b=container.getBoundingClientRect()
+ if(!b.width||!b.height)return
+ if(r.top<b.top+7)container.scrollTop+=r.top-b.top-12
+ else if(r.bottom>b.bottom-7)container.scrollTop+=r.bottom-b.bottom+12
+ if(r.left<b.left+34)container.scrollLeft+=r.left-b.left-48
+ else if(r.right>b.right-10)container.scrollLeft+=r.right-b.right+24
+}
+function coach(){
+ $('coach').hidden=page!=='practice'&&!picker
+ if(picker){
+  const unit=picker.symbols?'symbol':'part'
+  const note=mode==='two'?'Space moves the orange highlight. Enter selects what to change.':'Press Space when the orange highlight reaches what you want to change.'
+  $('coach').classList.remove('success')
+  setHTML('coach',`<span class="guideIcon">${icon('select')}</span><div class="coachBody"><div class="stage">Line ${S.line+1}</div><h2>Pick a ${unit}</h2><p>${note}</p></div>`)
+  return
+ }
+ if(page!=='practice')return
+ let num=1,t='Copy the first line',note='Choose Copy line to start. Your original stays above.',ic='copy',extra=''
+ if(!same(S.lines[0],example())){
+  t='Try the example again';note='The original changed. Undo the edit or restart this practice.';ic='undo';extra=btn('restartPractice','Restart')
+ }else if(achieved()){
+  num=3;ic='done'
+  if(editing()){t='Keep the change';note='Choose Done to finish editing the copy.'}
+  else{t='You changed only the copy';note='Line 1 still has 5x. Line 2 now has 7x.';extra=btn('free','Blank page')}
+ }else if(S.lines.length>1){
+  num=2;ic='edit';t='Change 5x to 7x on line 2'
+  if(S.line!==1)note='Select line 2, then choose Edit.'
+  else if(!editing())note='Choose Edit, then select the middle numerator.'
+  else if(eqPath(S.path,[2,0])){
+   if(hasSel())note='Type 7, then x to replace the selection.'
+   else if(plain(at())==='7')note='Now enter x after the 7.'
+   else note='Select the numerator, then type 7 and x.'
+  }else note='Tap the middle numerator or use Next box to reach it.'
+  if(!same(S.lines[1],example())&&!same(S.lines[1],example('7'))&&!achieved()){
+   extra=btn('restartPractice','Restart');note='Keep the other parts of line 2 unchanged. Undo or try again.'
+  }
+ }
+ if(S.lines.length===1&&!extra)extra=btn('free','Blank page')
+ const switches=mode!=='keyboard'
+ const shortcut=coachTarget()&&eqPath(S.path,[2,0])&&hasSel()&&start()===0&&end()===2
+ if(switches&&!editing()&&S.lines.length===1&&same(line(),example())){
+  note=mode==='two'?'Enter copies the line. Space then Enter lets you edit this one.':'Choose Copy line or wait for Edit to change this line.'
+ }
+ if(switches&&editing()&&shortcut){
+  note=mode==='two'?'Choose 7, or press Space then Enter to pick another part.':'Choose 7 or wait for Pick part to change something else.'
+ }else if(switches&&editing()&&!(S.line===1&&eqPath(S.path,[2,0])&&!hasSel()&&(achieved()||same(line(),example('7'))))){
+  t='Edit line '+(S.line+1)
+  ic='edit';extra=''
+  note=hasSel()?'Choose a key to replace the blue selection. ':''
+  if(mode==='two'){
+   if(!hasSel())note='Keep typing in this part. More has Delete and editing tools.'
+   else note+='Space once for Pick part'+(hasSel()&&S.path.length&&at().length>1?', twice for Pick symbol.':'.')
+  }else note+='Choose Pick part to move around the line.'
+ }
+ if(switches&&!editing()&&!same(S.lines[0],example())){
+  t='You edited the original';note=mode==='two'?'Choose Edit to keep working. Open Pages to reset the practice.':'Choose Edit to keep working or Restart to try the practice again.'
+ }
+ if(switches&&!editing()&&S.line>0&&num===2&&extra){
+  t='Line '+(S.line+1)+' saved';ic='done'
+  note=mode==='two'?'Space then Enter lets you edit another part.':'Choose Edit to change another part or Restart to try the example again.'
+ }
+ const won=achieved()&&!editing()
+ $('coach').classList.toggle('success',won)
+ setHTML('coach',`<span class="guideIcon">${icon(ic)}</span><div class="coachBody"><div class="stage">${won?'Practice complete':'Practice · '+num+' of 3'}${[1,2,3].map(i=>`<b class="${num>=i?'on':''}"></b>`).join('')}</div><h2>${t}</h2><p>${note}</p></div>${extra}`)
+}
+const keysets={
+ numbers:[['7','8','9','÷','×'],['4','5','6','+','−'],['1','2','3','(',')'],['0','.','x','y','=']],
+ symbols:[['≤','≥','≠','±','∞'],['∪','∩','∈','∉','∅'],['{','}','⊂','⊆',','],['π','θ','°','∠','%']]
+}
+const forms={frac:'Fraction',power:'Power',root:'Root',sub:'Subscript',matrix:'Matrix'}
+function paintKeys(){
+ for(const k of ['numbers','letters','symbols'])$(k).setAttribute('aria-pressed',String(k===layout))
+ $('keypad').className=layout
+ let keys
+ if(layout==='letters'){
+  let alpha=[...(caps?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz')].concat(['caps','space',',','='])
+  keys=Array.from({length:5},(_,i)=>alpha.slice(i*6,i*6+6))
+ }else keys=keysets[layout]
+ setHTML('keypad',keys.map((row,i)=>`<div class="keyrow" id="keys${i}">${row.map((key,j)=>{
+  const format=key==='caps'||key==='space',op=layout==='numbers'&&!/^\d|\.$/.test(key)
+  const name=key==='caps'?(caps?'abc':'ABC'):key==='space'?'Space':key
+  return btn('key'+i+j,esc(name),format?'label accent':/^\d|\.$/.test(key)?'':'mathkey '+(op?'accent ':'')+(/[a-zA-Z]/.test(key)?'variable':''),atomNames[key]||name,`data-char="${esc(key)}"`)
+ }).join('')}</div>`).join(''))
+ const extra=layout==='symbols'?[
+  ['arrow','<span class="math">v⃗</span>','Vector'],['vector','<span class="math">(⋮)</span>','Column'],['nth','<span class="math">ⁿ√</span>','Nth root'],['less','<span class="math">&lt;</span>','Less'],['more','<span class="math">&gt;</span>','Greater']
+ ]:Object.entries(forms).map(([id,name])=>[id,icon(id),name])
+ setHTML('forms',extra.map(([id,pic,name])=>btn(id,pic+`<small>${name}</small>`,'',name)).join(''))
+}
+function initChrome(){
+ for(const [id,ic] of Object.entries({undo:'undo',redo:'redo',smaller:'minus',larger:'add',left:'left',right:'right'})){
+  $(id).innerHTML=icon(ic);$(id).title=$(id).getAttribute('aria-label')
+ }
+ $('backspace').innerHTML=icon('backspace')+'Delete'
+ $('help').innerHTML=icon('help')+'<span>Guide</span>'
+ $('next').innerHTML=icon('next')+'Next box'
+}
+function draw(){
+ const lastActive=document.activeElement?.id
+ if(document.body.dataset.site){
+  $('mathHome').href='../index.html?demo=maths&page='+page+(mode==='one'?'&scan=one':'')
+  $('drawGraph').hidden=false
+ }
+ document.body.classList.toggle('contrast',prefs.contrast)
+ document.body.classList.toggle('switch',mode!=='keyboard')
+ document.body.classList.toggle('shortScan',mode==='two')
+ setHTML('pages',pageNames[page]+icon('chev'))
+ setHTML('modes',icon(mode)+`<span>${modeNames[mode]}</span>`+icon('chev','down'))
+ $('modes').setAttribute('aria-label','Input settings, '+modeNames[mode])
+ $('zoom').textContent=prefs.zoom+'%'
+ $('smaller').disabled=prefs.zoom<=75;$('larger').disabled=prefs.zoom>=175
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length
+ coach()
+ $('sheet').style.setProperty('--scale',prefs.zoom/100)
+ const paper=$('paper')
+ paper.querySelectorAll('.partTarget').forEach(el=>el.classList.remove('partTarget'))
+ setHTML('paper',renderLines());align(paper)
+ $('editor').hidden=!editing()&&!picker
+ if(picker)drawPicker()
+ else if(editing()){
+  const single=hasSel()&&end()-start()===1&&at().length>1
+  $('partLabel').textContent=label()+(hasSel()?(single?' · one symbol selected':' · selected'):'')
+  setHTML('magnify',sequence(at(),S.path,true,true))
+  const mat=matrixPath()
+  const picking=mode!=='keyboard'&&line().length
+  const partButtons=btn('parts','Pick part','soft')+(S.path.length&&at().length>1?btn('symbolsInPart','Pick symbol'):'')
+  setHTML('selection',(picking?partButtons:btn('select',icon('select')+'Select','', 'Select this part'))+(mat?btn('resize','Resize'):''))
+  setHTML('lineTools',btn('done',icon('done')+'Done <kbd>Enter</kbd>','primary')+btn('exitBox',S.path.length?'Out of box':'Line end')+btn('cancel','Cancel','plain'))
+ }else{
+  setHTML('lineTools',btn('copy',icon('copy')+'Copy line <kbd>Enter</kbd>','primary')+btn('edit',icon('edit')+'Edit <kbd>E</kbd>','soft')+btn('add',icon('add')+'New line')+btn('remove',icon('trash'),'danger plain square','Delete line'))
+ }
+ setHTML('saved',icon(available?'saved':'help')+(available?'Saved on this device':'Session only · download to keep'))
+ $('hint').textContent=picker?'Back keeps your previous selection':editing()?(hasSel()?'Typing replaces the selection':mode==='two'?'More opens editing tools':'Esc cancels · Shift + Enter adds a line'):mode!=='keyboard'?'Edit lets you pick a part':'Select a part to edit'
+ paintKeys()
+ const f=paper.querySelector('.focused')
+ keepVisible(paper,f?.querySelector('.caret,.pick')||f||paper.querySelector('.here .math'))
+ if(editing())keepVisible($('magnify'),$('magnify').querySelector('.caret,.pick'))
+ if(lastActive&&!D.open&&$(lastActive)&&document.activeElement.id!==lastActive)$(lastActive).focus({preventScroll:true})
+ resetScan()
+}
+
+</script>
+<script>
+'use strict'
+let returnTo=null,scanGroup='',scanIndex=0,timer=0,steps=0,clicks=0
+function option(id,ico,title,desc,active=false){
+ return btn(id,icon(ico)+`<span>${title}<small>${desc}</small></span>`,'wideOption',title,active?'aria-pressed="true"':'')
+}
+function show(id){
+ if(!D.open)returnTo=document.activeElement
+ if(id!==modal&&(id==='matrix'||id==='resize')){
+  matrixEdit=id==='resize'?matrixPath():null
+  const m=matrixEdit?owner(matrixEdit):null
+  rows=m?.r||2;cols=m?.c||2
+ }
+ modal=id
+ let title,content
+ if(id==='pages'){
+  title='Choose a page'
+  content='<p>Each page keeps its own working on this device.</p>'+
+   option('pgblank','blank','Blank page','Start your own working or return to it.',page==='blank')+
+   option('pgwriting','frac','Write fractions','Start in an empty numerator and keep typing.',page==='writing')+
+   option('pgpractice','frac','Copy practice','Copy a line and edit a numerator.',page==='practice')+
+   option('pgpowers','power','Powers & roots','Try changing the exponent under a root.',page==='powers')+
+   option('pgmatrix','matrix','Matrices','Edit a cell or change the matrix size.',page==='matrix')+
+   (document.body.dataset.site?option('toGraph','blank','Draw a graph','Open Plotdesk with your current input method.')+option('toHome','keyboard','All exercises','Choose a demo and controls.'):'')+
+   `<div class="pair">${btn('retry','Reset current page','danger')}${btn('dismiss','Close')}</div>`
+ }else if(id==='modes'){
+  title='Input settings'
+  content=option('useKeyboard','keyboard',modeNames.keyboard,'Type directly or use the on-screen keys.',mode==='keyboard')+
+   option('two','two','Two switches','Space moves the highlight. Enter chooses.',mode==='two')+
+   option('one','one','One switch','The highlight moves by itself. Space chooses.',mode==='one')+
+   `<div class="setting">Time per choice ${btn('speed',(prefs.interval/1000)+' s')}</div>
+   <div class="setting">Ignore held keys ${btn('guard',prefs.guard?'On':'Off','','Ignore held keys',`aria-pressed="${prefs.guard}"`)}</div>
+   <div class="setting">Stronger contrast ${btn('contrast',prefs.contrast?'On':'Off','','Stronger contrast',`aria-pressed="${prefs.contrast}"`)}</div>
+   <div class="pair">${btn('dismiss','Done','primary')}</div>`
+ }else if(id==='matrix'||id==='resize'){
+  title=matrixEdit?'Resize matrix':'Insert matrix'
+  const setting=(n,key,val)=>`<div class="setting">${n}<div class="stepper">${btn(key+'less',icon('minus'),'','Fewer '+n,' '+(val<=1?'disabled':''))}<b id="${key}Size" aria-live="polite">${val}</b>${btn(key+'more',icon('add'),'','More '+n,' '+(val>=6?'disabled':''))}</div></div>`
+  content=`<p>${matrixEdit?'Populated cells are protected.':'Use Next box to move across each row.'}</p>${setting('Rows','row',rows)}${setting('Columns','col',cols)}
+   <p id="matrixInfo" role="alert"></p><div class="pair">${btn('matrixOK',(matrixEdit?'Resize to ':'Insert ')+rows+' × '+cols,'primary')}${btn('dismiss','Cancel')}</div>`
+ }else if(id==='retry'||id==='remove'){
+  title=id==='retry'?'Reset this page?':'Delete line '+(S.line+1)+'?'
+  content=`<p>${id==='retry'?'Only '+pageNames[page]+' will return to its starting point.':'All other lines will stay in place.'} You can undo this change.</p><div class="pair">${btn('dismiss','Cancel')}${btn('confirm',id==='retry'?'Reset page':'Delete line','danger')}</div>`
+ }else if(id==='help'){
+  title='Working with Mathdesk'
+  content=`<p>Open the page name in the top bar to switch between practice and your own blank page.</p>
+  <h3>Copy and correct</h3><p>Choose Copy line or press Enter on a finished line. The new copy is independent. Tap a numerator, exponent or matrix cell once to select it. Type to replace it or use the left and right keys to move inside. Press Enter to keep the change or Esc to cancel.</p>
+  <h3>Write a new line</h3><p>Shift + Enter adds a blank line. Use E on a finished line to edit. When editing, e types the letter e. Ctrl + D duplicates the line. Ctrl + Z undoes, Ctrl + Y redoes. Equals signs line up automatically.</p>
+  <h3>Build an expression</h3><p>Use / after a number to turn it into the top of a fraction. Use ^ for a power, _ for a subscript or the on-screen keys. Next box moves to the denominator or next cell, then outside. Out of box exits immediately. Look in Symbols for sets and vectors.</p>
+  <h3>Use switches</h3><p>With two switches, Space moves through the visible choices and Enter picks one. The counter shows when the list will loop. Choose More for extra tools and Back to return. With one switch, press Space when the highlight reaches your choice. To leave a group, choose its outline after the last key. Esc returns to the keyboard.</p>
+  <h3>Type with two switches</h3><p>Choose a row, then a key. Keep typing in the same part for as many characters as you need. Choose Go to denominator to move below a fraction bar. Leave fraction returns you to the line. More contains extra keys and editing tools.</p>
+  <h3>Choose what to change</h3><p>Choose Edit on a finished line or Pick part while editing. Follow the orange highlight across the maths. In a long expression you can pick a fraction, then choose its numerator or denominator. Pick symbol lets you replace a single character. Back leaves the maths unchanged.</p>
+  <div class="pair">${btn('dismiss','Got it','primary')}</div>`
+ }else if(id==='finish'){
+  title='Review your working'
+  content=`<p>${pageNames[page]} · ${S.lines.length} ${S.lines.length===1?'line':'lines'}. Check your work before saving. Nothing is graded or sent.</p>
+   <div class="sheetPreview clean" id="preview">${renderLines(true)}</div>
+   <p id="report">Up to opening this review · ${steps} key presses · ${clicks} taps or clicks. Includes menus on all pages. Held keys count once.</p>
+   <div class="pair">${btn('download','Save page','primary')}${btn('print','Print / PDF')}${btn('copyText','Copy text')}</div>
+   <p id="outputNote" role="status">Save page downloads an HTML file that opens offline.</p>
+   <div class="pair">${btn('dismiss','Back to working')}</div>`
+ }
+ const focus=document.activeElement?.id
+ D.className=id==='finish'?'review':''
+ D.innerHTML=`<div class="spread"><h2 id="modalTitle">${title}</h2>${btn('closeDialog',icon('close'),'plain square','Close')}</div>`+content
+ if(!D.open)D.showModal()
+ if(id==='finish')align($('preview'))
+ const prev=focus&&$(focus)
+ if(prev&&D.contains(prev)&&!prev.disabled)prev.focus({preventScroll:true})
+ else $('closeDialog').focus({preventScroll:true})
+ resetScan()
+}
+function close(){
+ modal='';D.close()
+ if(returnTo&&returnTo.isConnected&&returnTo.tagName==='BUTTON')returnTo.focus({preventScroll:true})
+ else $('paper').focus({preventScroll:true})
+ resetScan()
+}
+function cleanContent(){
+ const wrapper=$('printed')
+ wrapper.hidden=false;wrapper.className='clean'
+ wrapper.innerHTML='<h1>Mathdesk · '+pageNames[page]+'</h1>'+renderLines(true)
+ const sample=$('preview')?.querySelectorAll('.math')
+ if(sample)wrapper.querySelectorAll('.math').forEach((el,i)=>el.style.marginLeft=sample[i].style.marginLeft)
+ const markup=wrapper.innerHTML;wrapper.hidden=true
+ return markup
+}
+function output(id){
+ const note=$('outputNote')
+ if(id==='copyText'){
+  const text=S.lines.map(plain).join('\n')
+  navigator.clipboard?.writeText(text).then(()=>note.textContent='Working copied as plain text.').catch(()=>fallback())
+  if(!navigator.clipboard)fallback()
+  function fallback(){note.textContent=text;note.style.whiteSpace='pre-wrap';const range=document.createRange();range.selectNodeContents(note);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)}
+ }else if(id==='print'){
+  cleanContent();window.print()
+ }else{
+  const styles=Array.from(document.styleSheets).flatMap(sheet=>{
+   try{return Array.from(sheet.cssRules).map(r=>r.cssText)}catch{return []}
+  }).join('\n')
+  if(!styles){note.textContent='Open the standalone app to export, or choose Print / PDF.';return}
+  const contents=`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Mathdesk · ${pageNames[page]}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>${styles}\nhtml,body{background:white}#printed{display:block;padding:25px;overflow:auto}#printed h1{padding:10px} @media print{#printed{overflow:visible;padding:0}}</style></head><body><main id="printed" class="clean">${cleanContent()}</main></body></html>`
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contents],{type:'text/html'}));a.download=`Mathdesk-${page}-${new Date().toISOString().slice(0,10)}.html`
+  D.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
+  note.textContent='Check your downloads for the saved page.'
+ }
+}
+function changeDemo(id){
+ storeState()
+ if(id==='toHome'){location.href=$('mathHome').href;return}
+ try{
+  sessionStorage.setItem(key+'cursor',JSON.stringify(editing()?{
+   page,line:S.line,content:line(),path:S.path,pos:S.pos,mark:S.mark,layout,caps
+  }:null))
+ }catch{}
+ const task=['warm','blank','paper','practice'].includes(query.get('graph'))?query.get('graph'):'warm'
+ const graphMode=['manual','two','one','keyboard'].includes(query.get('graphMode'))?query.get('graphMode'):mode==='two'?'manual':mode
+ const params=new URLSearchParams({task,mode:graphMode,mathPage:page})
+ if(task==='practice')params.set('resume','1')
+ location.href='../graph.html?'+params
+}
+function resumeWriting(){
+ if(query.get('resume')!=='1')return
+ try{
+  const c=JSON.parse(sessionStorage.getItem(key+'cursor'))
+  sessionStorage.removeItem(key+'cursor')
+  if(!c||c.page!==page||c.line!==S.line||!same(c.content,line()))return
+  if(!Array.isArray(c.path)||c.path.length%2||!c.path.every(Number.isInteger))return
+  const box=at(c.path)
+  if(!Array.isArray(box)||![c.pos,c.mark??0].every(n=>Number.isInteger(n)&&n>=0&&n<=box.length))return
+  enterEdit();locate(c.path,c.pos);S.mark=c.mark??null
+  if(['numbers','letters','symbols'].includes(c.layout))layout=c.layout
+  caps=!!c.caps
+ }catch{}
+}
+function dialogAction(id){
+ if(id==='toGraph'||id==='toHome')return changeDemo(id)
+ if(id==='closeDialog'||id==='dismiss')return close()
+ if(id.startsWith('pg')){close();openPage(id.slice(2));return}
+ if(id==='retry')return show(id)
+ if(id==='confirm'){const kind=modal;close();kind==='remove'?removeLine():restart();return}
+ if(id==='useKeyboard'||Object.hasOwn(modeNames,id)){mode=id==='useKeyboard'?'keyboard':id;close();draw();return}
+ if(['guard','contrast','speed'].includes(id)){
+  if(id==='speed'){const times=[900,1200,1500,1800,2300,2800,3500,4500];prefs.interval=times[(times.indexOf(prefs.interval)+1)%times.length]}
+  else prefs[id]=!prefs[id]
+  save('settings',prefs);document.body.classList.toggle('contrast',prefs.contrast);show('modes');return
+ }
+ if(['rowless','rowmore','colless','colmore'].includes(id)){
+  const delta=id.endsWith('more')?1:-1
+  if(id.startsWith('row'))rows+=delta;else cols+=delta
+  show(modal);return
+ }
+ if(id==='matrixOK'){
+  if(matrixEdit){
+   if(!resize(matrixEdit,rows,cols)){$('matrixInfo').textContent='A cell you would lose still has content. Clear that cell first or keep a larger size.';return}
+   close();return
+  }
+  close();put('matrix',matrix(rows,cols));return
+ }
+ if(['download','copyText','print'].includes(id))output(id)
+}
+function action(id){
+ if(modal)return dialogAction(id)
+ if(id==='drawGraph')return changeDemo(id)
+ if(mode==='two'&&/^quick\d+$/.test(id))return shortChoose(+id.slice(5))
+ if(mode==='two'&&id==='pad-back')return shortBack()
+ if(mode==='two'&&id.startsWith('pad-key'))return action(id.slice(4))
+ if(mode==='two'&&/^nav[34]$/.test(id)){
+  if(shortStack.at(-1).insideRow)shortStack.pop()
+  return shortChoose(+id.slice(3))
+ }
+ if(picker){
+  if(id==='partNext')return advancePick()
+  if(id==='partBack')return stopPicker()
+  if(id==='partOK')return commitPick()
+  if($(id)?.closest('#keyboard')&&!['numbers','letters','symbols'].includes(id))commitPick()
+  else stopPicker()
+ }
+ if(id==='guided7'||id==='guidedX'){
+  practiceKey=id==='guided7'?'7':'x'
+  return type(practiceKey)
+ }
+ practiceKey=''
+ const ch=$(id)?.dataset.char
+ if(ch){
+  if(ch==='caps'){caps=!caps;draw();return}
+  type(ch==='space'?' ':ch);return
+ }
+ if(['pages','finish','help','modes','matrix','resize','remove','retry'].includes(id))return show(id)
+ if(['numbers','letters','symbols'].includes(id)){layout=id;draw();return}
+ if(['power','sub','root','nth','frac','arrow'].includes(id))return put(id)
+ if(id==='vector')return put('matrix',matrix(2,1,true))
+ if(id==='less'||id==='more')return type(id==='less'?'<':'>')
+ if(id==='undo'||id==='redo')return historyMove(id==='redo')
+ if(id==='smaller'||id==='larger'||id==='zoom'){
+  prefs.zoom=id==='zoom'?100:Math.min(175,Math.max(75,prefs.zoom+(id==='smaller'?-25:25)))
+  save('settings',prefs);draw();return
+ }
+ if(id.startsWith('line')&&/^line\d+$/.test(id)){selectLine(+id.slice(4));draw();return}
+ switch(id){
+  case 'restartPractice':return show('retry')
+  case 'free':return openPage('blank')
+  case 'copy':return duplicate()
+  case 'add':return addLine()
+  case 'edit':
+   if(mode!=='keyboard'&&line().length)return startPicker()
+   enterEdit(true);draw();return
+  case 'parts':return startPicker()
+  case 'symbolsInPart':return startPicker(true)
+  case 'done':return done()
+  case 'cancel':return cancel()
+  case 'select':locate(S.path,null,true);draw();return
+  case 'exitBox':leaveBox();draw();return
+  case 'next':return stepBox()
+  case 'left':case 'right':return move(id==='left'?-1:1)
+  case 'backspace':return erase()
+ }
+}
+const groupLabels={keypad:'All keys',forms:'Maths structures',tabs:'Keyboard layouts',move:'Cursor controls',selection:'Selection and size',lineTools:'Line actions',history:'Undo and zoom',paper:'Choose a line',siteTools:'Settings and finish'}
+const nameOf=el=>el.getAttribute('aria-label')||el.textContent.trim()
+function choices(){
+ if(modal){
+  const opts=[...D.querySelectorAll('button:enabled')].filter(x=>x.id!=='closeDialog')
+  if(modal==='matrix')return [$('matrixOK'),...opts.filter(x=>x.id!=='matrixOK'),$('closeDialog')]
+  return mode==='two'?opts:[...opts,$('closeDialog')]
+ }
+ if(scanGroup&&$(scanGroup)&&!$(scanGroup).closest('[hidden]')){
+  const group=$(scanGroup),items=[...group.querySelectorAll('button:enabled,.row[data-line]')]
+  if(items.length)return [...items,group]
+ }
+ scanGroup=''
+ const r=[...$('keypad').children]
+ const practice=coachTarget()&&editing()&&eqPath(S.path,[2,0])&&hasSel()&&start()===0&&end()===2&&layout==='numbers'
+ const second=page==='practice'&&S.line===1&&editing()&&eqPath(S.path,[2,0])&&plain(at())==='7'&&layout==='numbers'
+ let first=practice?$('key00'):second?$('key32'):null
+ if(page==='practice'&&achieved()&&editing()&&S.line===1&&eqPath(S.path,[2,0])&&!hasSel())first=$('done')
+ const inMatrix=editing()&&S.path.length===2&&owner().t==='matrix'
+ if(!first&&editing()&&hasSel()&&!inMatrix)first=r[0]
+ if(inMatrix&&S.path.at(-1)===owner().a.length-1&&S.path[0]===line().length-1&&at().length&&!hasSel())first=$('done')
+ let list=editing()?[first,S.path.length?$('next'):null,...r,$('done'),$('backspace'),$('forms'),$('tabs'),$('move'),$('selection'),$('lineTools')]:
+  [first,$('copy'),$('edit'),$('free'),$('add'),$('paper'),...r,$('forms'),$('tabs'),$('move'),$('lineTools')]
+ if(editing()&&S.path.length&&!hasSel()&&at().length===0)list=[first,...r,...list]
+ if(editing()&&!line().length)list=[...r,$('forms'),$('tabs'),...list]
+ list.push($('undo'),$('history'),$('paper'),$('pages'),$('siteTools'))
+ list.push($('free'),$('restartPractice'))
+ list=[...new Set(list)].filter(el=>el&&!el.disabled&&!el.closest('[hidden]'))
+ if(editing()&&$('parts')&&!scanGroup){
+  // On an empty cell keep the digit rows together for fast entry.
+  list.splice(S.path.length&&!at().length?r.length:1,0,$('parts'),...($('symbolsInPart')?[$('symbolsInPart')]:[]))
+  if(!$('resize'))list=list.filter(el=>el!==$('selection'))
+ }
+ return list
+}
+function paintScan(){
+ clearTimeout(timer)
+ document.querySelectorAll('.scanTarget').forEach(el=>el.classList.remove('scanTarget'))
+ $('scan').hidden=mode==='keyboard'
+ if(mode==='keyboard')return
+ if(mode==='two'&&!modal)return shortPaint()
+ if(picker){
+  showPick()
+  if(mode==='one'&&!document.hidden)timer=setTimeout(()=>advancePick(),prefs.interval)
+  return
+ }
+ const list=choices();scanIndex=(scanIndex+list.length)%list.length
+ const el=list[scanIndex]
+ if(!el)return
+ const label=scanGroup&&el.id===scanGroup?'Back to groups':groupLabels[el.id]||(el.id.startsWith('keys')?'Row · '+[...el.children].map(nameOf).join(' '):nameOf(el))
+ el.classList.add('scanTarget')
+ setHTML('switchHelp',mode==='two'?'<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Choose</span>':'<span><kbd>Space</kbd> Choose</span>')
+ $('scanLabel').textContent=label
+ if(!document.hidden){
+  if(el!==$('paper'))el.scrollIntoView({block:'nearest',inline:'nearest'})
+  say(label)
+  if(mode==='one')timer=setTimeout(()=>{scanIndex++;paintScan()},prefs.interval)
+ }
+}
+function resetScan(){scanGroup='';scanIndex=0;shortStack=[];paintScan()}
+function choose(){
+ if(mode==='two'&&!modal)return shortChoose(scanIndex)
+ if(picker)return commitPick()
+ const el=choices()[scanIndex]
+ if(!el)return resetScan()
+ if(el.tagName==='BUTTON'||el.hasAttribute('data-line')){
+  const keepDialog=modal
+  action(el.id)
+  if(keepDialog&&modal===keepDialog){
+   const n=choices().findIndex(a=>a.id===el.id)
+   if(n>=0)scanIndex=n
+   paintScan()
+  }else if(!modal&&mode!=='keyboard'&&el.id==='move')resetScan()
+ }else{
+  scanGroup=scanGroup?'':el.id
+  scanIndex=0;paintScan()
+ }
+}
+
+</script>
+<script>
+'use strict'
+// Preview the destination without changing the working, caret or undo history.
+let picker=null
+function pickTargets(symbols=false){
+ const targets=[]
+ function walk(p){
+  const a=at(p)
+  const nested=a.some(x=>x.a)
+  for(let i=0;i<a.length;i++){
+   const x=a[i]
+   if(x.a&&!symbols){
+    x.a.forEach((child,j)=>{
+     const q=[...p,i,j]
+     targets.push({p:q,name:label(q)})
+     if(child.some(v=>v.a))walk(q)
+    })
+   }else if(symbols||!p.length||nested){
+    const name=x.a?'Expression':atomNames[x]||x
+    targets.push({p,i,name:symbols?label(p):name})
+   }
+  }
+ }
+ walk(symbols?S.path:[])
+ return targets
+}
+function startPicker(symbols=false){
+ const targets=pickTargets(symbols)
+ if(!targets.length){enterEdit();draw();return}
+ picker={targets,symbols}
+ draw()
+}
+function stopPicker(){
+ if(!picker)return
+ picker=null
+ draw()
+}
+function commitPick(chosen){
+ if(!picker)return
+ const target=chosen||(mode==='two'?shortCurrent()?.target:picker.targets[scanIndex])
+ if(!target)return stopPicker()
+ picker=null
+ enterEdit()
+ if(target.i==null)locate(target.p,null,true)
+ else{locate(target.p,target.i+1);S.mark=target.i}
+ draw()
+ say(target.name+(hasSel()?' selected. Choose a key to replace it.':' empty.'))
+}
+function advancePick(delta=1){
+ if(mode==='two'){scanIndex+=delta;paintScan();return}
+ const count=picker.targets.length+1
+ scanIndex=(scanIndex+count+delta)%count
+ paintScan()
+}
+function pickLabel(){
+ const target=picker.targets[scanIndex]
+ if(!target)return 'Back without selecting'
+ return target.name+' · '+(scanIndex+1)+' of '+picker.targets.length
+}
+function showPick(){
+ const target=picker.targets[scanIndex]
+ const paper=$('paper')
+ paper.querySelectorAll('.partTarget').forEach(el=>el.classList.remove('partTarget'))
+ const which=picker.symbols?'symbol':'part'
+ setHTML('switchHelp',mode==='two'?'<span><kbd>Space</kbd> Next '+which+'</span><span><kbd>Enter</kbd> Choose</span>':'<span><kbd>Space</kbd> Choose '+which+'</span>')
+ const text=pickLabel()
+ $('scanLabel').textContent=text
+ $('partLabel').textContent=text
+ if(!target){
+  $('partBack').classList.add('scanTarget')
+  setHTML('magnify','<span class="placeholder">Keep the previous selection</span>')
+  if(!document.hidden)$('partBack').scrollIntoView({block:'nearest'})
+  say(text);return
+ }
+ const box=$('line'+S.line).querySelector('[data-path="'+target.p.join('.')+'"]')
+ const item=target.i==null?box:box.querySelector(':scope > [data-i="'+target.i+'"]')
+ item.classList.add('partTarget')
+ const value=target.i==null?at(target.p):[at(target.p)[target.i]]
+ setHTML('magnify',sequence(value,target.p,false,true))
+ $('magnify').scrollLeft=0
+ if(!document.hidden){
+  keepVisible(paper,item)
+  const rect=item.getBoundingClientRect()
+  if(rect.top<$('scan').getBoundingClientRect().bottom+6||rect.bottom>innerHeight-6)item.scrollIntoView({block:'center',inline:'nearest'})
+  say(text+(target.i==null||picker.symbols?'. '+(plain(value)||'Empty'):''))
+ }
+}
+function drawPicker(){
+ $('partLabel').textContent=pickLabel()
+ setHTML('selection','')
+ setHTML('lineTools',btn('partOK',icon('edit')+'Choose','primary')+btn('partNext',picker.symbols?'Next symbol':'Next part','soft')+btn('partBack','Back'))
+}
+
+</script>
+<script>
+'use strict'
+// Two switches share one visible list. Only the current level receives Space presses.
+let shortStack=[]
+let practiceKey=''
+const shortcut=(id,title,ic=id,note='')=>({id,title,ic,note})
+const submenu=(id,title,items,ic='next',note='')=>({...shortcut(id,title,ic,note),items:items.filter(Boolean)})
+const shortCurrent=()=>shortStack.at(-1)?.items[scanIndex]
+const backItem=shortcut('back','Back','left')
+function grouped(items,group){
+ if(items.length<=4)return items
+ const size=Math.ceil(items.length/Math.min(4,Math.ceil(items.length/4)))
+ const groups=[]
+ for(let i=0;i<items.length;i+=size){
+  const subset=items.slice(i,i+size)
+  groups.push(subset.length===1?subset[0]:group(subset,grouped(subset,group)))
+ }
+ return groups
+}
+function lineMenu(){
+ const lines=S.lines.map((a,i)=>({...shortcut('line'+i,'Line '+(i+1),'blank',plain(a).slice(0,28)||'Empty'),n:i+1}))
+ return submenu('lines','Choose line',grouped(lines,(set,items)=>{
+  const n=set[0].n
+  return submenu('lines'+n,'Lines '+n+'–'+set.at(-1).n,items)
+ }),'blank')
+}
+function workspace(){
+ const history=submenu('history','Undo & zoom',[
+  past.length&&shortcut('undo','Undo'),future.length&&shortcut('redo','Redo'),
+  prefs.zoom<175&&shortcut('larger','Zoom in','add'),prefs.zoom>75&&shortcut('smaller','Zoom out','minus'),shortcut('zoom','Reset zoom','select')
+ ],'undo')
+ return submenu('workspace','Workspace',[shortcut('pages','Pages','blank'),shortcut('finish','Finish','done'),history,shortcut('modes','Input settings','two'),shortcut('help','Guide')],'two','Pages, save, zoom, settings')
+}
+function lineChoices(){
+ const free=$('free')&&!$('coach').hidden
+ const add=shortcut('add','New line')
+ const more=submenu('more','More',[S.lines.length>1&&lineMenu(),free&&add,past.length&&shortcut('undo','Undo'),workspace(),shortcut('remove','Delete line','trash')],'more','Line tools and workspace')
+ return [shortcut('copy','Copy line'),shortcut('edit','Edit','edit','Choose a part to change'),free?shortcut('free','Blank page','blank'):add,more]
+}
+function keyRows(){
+ const keys=[...$('keypad').querySelectorAll('button')].map(el=>({
+  ...shortcut(el.id,el.textContent,'',atomNames[el.dataset.char]||''),key:true
+ }))
+ const rows=[]
+ for(let i=0;i<keys.length;i+=5){
+  const set=keys.slice(i,i+5)
+  rows.push({...submenu('keys'+i/5,set.map(k=>k.title).join('   '),set,'keyboard'),row:true})
+ }
+ if(rows.length>5)rows.splice(3,3,submenu('lastLetters','P–Z & space',rows.slice(3),'keyboard'))
+ return rows
+}
+// Each symbol keeps the current insertion point. Only a deliberate navigation
+// choice changes fields. Button ids come from the ordinary keyboard.
+function entryRows(){
+ const map=new Map([...$('keypad').querySelectorAll('button')].map(b=>[b.dataset.char,b.id]))
+ const keys=s=>[...s].map(ch=>({...shortcut(map.get(ch),ch,'',atomNames[ch]||''),key:true}))
+ const rows=['x+−()','12345','67890'].map((s,i)=>({
+  ...submenu('row'+i,[...s].join(' '),keys(s),'keyboard'),inline:true
+ }))
+ return {rows,extra:submenu('other','Other keys',keys('=.×÷y'),'keyboard','=    .    ×    ÷    y')}
+}
+function fieldMove(){
+ const parent=owner(),i=S.path.at(-1)
+ if(!parent)return null
+ if(parent.t==='frac')return shortcut('next',i?'Leave fraction':'Go to denominator','next')
+ if(parent.t==='matrix')return shortcut('next',i===parent.a.length-1?'Leave matrix':'Next cell','next')
+ const dest=i+1<parent.a.length?label([...S.path.slice(0,-1),i+1]):''
+ return shortcut('next',dest?'Go to '+dest.toLowerCase():'Out of box','next')
+}
+function editChoices(){
+ const done=shortcut('done','Done')
+ const parts=shortcut('parts','Pick part','select')
+ const symbol=S.path.length&&at().length>1?shortcut('symbolsInPart','Pick symbol','edit'):null
+ const undo=past.length&&shortcut('undo','Undo')
+ const del=shortcut('backspace','Delete','backspace')
+ const next=fieldMove()||shortcut('next','Next box')
+ const cell=matrixPath()
+ const inExample=page==='practice'&&S.line===1&&eqPath(S.path,[2,0])&&layout==='numbers'
+ const first=inExample&&coachTarget()&&hasSel()&&start()===0&&end()===2
+ const second=inExample&&practiceKey==='7'&&same(line(),example('7'))&&!hasSel()
+ const finish=inExample&&practiceKey==='x'&&achieved()&&!hasSel()
+ const guided=first||second||finish
+ const cursor=submenu('cursor','Move cursor',[shortcut('left','Left'),shortcut('right','Right'),next,
+  shortcut('exitBox',S.path.length?'Out of box':'Line end','next'),shortcut('select','Select all','select')],'right')
+ const edits=submenu('edits','Edit tools',[undo,cursor,cell&&shortcut('resize','Resize matrix','matrix'),shortcut('cancel','Cancel edit','close')],'edit','Undo, move, cancel')
+ const layouts=['numbers','letters','symbols'].filter(id=>id!==layout).map(id=>shortcut(id,$(id).textContent,'keyboard'))
+ const templates=submenu('forms','Maths templates',['frac','matrix','power','root','sub'].map(k=>shortcut(k,forms[k])),'frac','Fraction, matrix, power, root')
+ const extras=layout==='symbols'?[shortcut('less','Less than','left'),shortcut('more','Greater than','right')]:
+  [shortcut('arrow','Vector','right'),shortcut('vector','Column vector','matrix'),shortcut('nth','Nth root','root')]
+ const other=submenu('layouts','Keyboard layouts',[...layouts,...extras],'keyboard',layouts.map(o=>o.title).join(' and '))
+ const tools=submenu('tools','Tools',[templates,other,edits,workspace()],'more','Templates, letters, edit, save')
+ const menu=(items,note)=>submenu('more','More',items,'more',note)
+ if(layout!=='numbers'){
+  return [...keyRows(),menu([del,S.path.length&&next,done,other,tools],'Delete, numbers and tools')]
+ }
+ const {rows,extra}=entryRows()
+ const entry=[...rows]
+ const canStart=!S.pos||/^[=+−×÷(]$/.test(at()[S.pos-1])
+ const finalCell=cell&&cell.length===2&&cell[0]===line().length-1&&cell[1]===owner().a.length-1&&at().length&&!hasSel()
+ const primary=finalCell?done:S.path.length?next:canStart?shortcut('frac','Fraction','frac'):done
+ entry.push(primary)
+ const more=[!line().length&&templates,(S.pos>0||hasSel())&&del,primary!==done&&done,extra,line().length&&parts,tools].filter(Boolean)
+ const note=more.slice(0,3).map(o=>o.title).join(' · ')
+ entry.push(menu(more,note))
+ if(!hasSel()&&!guided)return entry
+ const write={...submenu('type','Keyboard',entry,'keyboard','Type in this part'),entry:true}
+ const main=[]
+ if(first||second)main.push(shortcut(first?'guided7':'guidedX',first?'Type 7':'Type x','keyboard'))
+ else main.push(finish?done:write)
+ main.push(parts)
+ if(symbol&&hasSel())main.push(symbol)
+ if(!main.includes(write))main.push(write)
+ if(main.length<4&&!main.includes(done))main.push(done)
+ main.push(menu([del,!main.includes(done)&&done,S.path.length&&next,extra,tools],'Delete, maths and tools'))
+ return main
+}
+function pickChoices(){
+ const leaves=picker.targets.map((target,i)=>{
+  const value=target.i==null?at(target.p):[at(target.p)[target.i]]
+  const text=plain(value)||'Empty'
+  const title=picker.symbols?text:target.name
+  return {...shortcut('pick'+i,title,'select',title===text?'':text),target,marks:[target],order:i+1}
+ })
+ function collection(id,title,children,note='',ic='select'){
+  return {...submenu(id,title,children,ic,note),marks:children.flatMap(o=>o.marks)}
+ }
+ function groups(items,unit){
+  return grouped(items,(set,children)=>collection('range'+set[0].order,unit+' '+set[0].order+'–'+set.at(-1).order,children,
+   set.map(o=>o.note||o.title).join('  ').slice(0,32)))
+ }
+ if(leaves.length<=4)return leaves
+ if(picker.symbols)return groups(leaves,'Symbols')
+ // A fraction is one stop until the student asks for its numerator or denominator.
+ const structures=[]
+ let f=0
+ line().forEach((node,i)=>{
+  if(!node.a)return
+  const children=leaves.filter(o=>o.target.p[0]===i)
+  if(node.t==='frac'){
+   const name='Fraction '+(++f)
+   structures.push({...collection('fraction'+f,name,groups(children,'Parts'),node.a.map(a=>plain(a)||'□').join(' / '),'frac'),nodeIndex:i})
+  }else if(node.t==='matrix'){
+   for(let row=0;row<node.r;row++){
+    const cells=children.filter(o=>Math.floor(o.target.p[1]/node.c)===row)
+    structures.push(collection('matrix'+i+'row'+row,'Row '+(row+1),groups(cells,'Cells'),cells.map(o=>o.note).join('  '),'matrix'))
+   }
+  }else structures.push(...children)
+ })
+ if(!structures.length)return groups(leaves,'Parts')
+ const singles=leaves.filter(o=>!o.target.p.length)
+ if(singles.length===1)structures.push(singles[0])
+ if(singles.length>1)structures.push(collection('signs',singles.every(o=>atomNames[line()[o.target.i]])?'Signs':'Other symbols',groups(singles,'Symbols'),singles.map(o=>line()[o.target.i]).join('  '),'add'))
+ return grouped(structures.map((o,i)=>({...o,order:i+1})),(set,children)=>collection('group'+set[0].order,'Parts '+set[0].order+'–'+set.at(-1).order,children,set.map(o=>o.title).join(', ')))
+}
+function showDestination(item){
+ const paper=$('paper'),row=$('line'+S.line)
+ paper.querySelectorAll('.partTarget').forEach(el=>el.classList.remove('partTarget'))
+ $('partLabel').textContent=item.id==='back'?'Back without changing your work':item.title
+ let preview=null
+ if(item.nodeIndex!=null){
+  row.querySelector('[data-path=""] > [data-i="'+item.nodeIndex+'"]').classList.add('partTarget')
+  preview=[line()[item.nodeIndex]]
+ }else if(item.marks){
+  for(const t of item.marks){
+   const box=row.querySelector('[data-path="'+t.p.join('.')+'"]')
+   const el=t.i==null?box:box.querySelector(':scope > [data-i="'+t.i+'"]')
+   el.classList.add('partTarget')
+  }
+  if(item.target)preview=item.target.i==null?at(item.target.p):[at(item.target.p)[item.target.i]]
+ }
+ setHTML('magnify',preview?sequence(preview,[],false,true):'<span class="placeholder">'+esc(item.note||'')+'</span>')
+ $('magnify').scrollLeft=0
+ keepVisible(paper,paper.querySelector('.partTarget'))
+}
+function shortPage(title,items){
+ shortStack.push({title,items,index:0})
+ scanIndex=0
+}
+function shortBack(){
+ if(shortStack.length===1){if(picker)stopPicker();return}
+ shortStack.pop()
+ scanIndex=shortStack.at(-1).index
+ paintScan()
+}
+function shortChoose(index){
+ const item=shortStack.at(-1)?.items[index]
+ if(!item)return resetScan()
+ if(item.id==='back')return shortBack()
+ if(item.items){
+  shortStack.at(-1).index=index
+  if(item.entry){
+   const pad=[...item.items]
+   pad[3]=backItem
+   shortPage('Keyboard',pad)
+  }else{
+   shortPage(item.row||item.inline?'Choose a key':item.title,[...item.items,backItem])
+   if(item.inline)shortStack.at(-1).insideRow=true
+  }
+  paintScan();return
+ }
+ if(item.target)return commitPick(item.target)
+ action(item.id)
+}
+function drawPad(inside){
+ const base=shortStack.at(inside?-2:-1)
+ const rows=base.items.slice(0,3).map((row,i)=>{
+  const cells=row.items.map(key=>btn('pad-'+key.id,esc(key.title),'padKey',key.note||key.title,'data-action="'+key.id+'"')).join('')
+  return '<div id="band'+i+'" role="group" aria-label="'+esc(row.title)+'" class="keyBand" data-action="'+row.id+'">'+cells+'</div>'
+ }).join('')
+ const nav=base.items.slice(3).map((o,j)=>btn('nav'+(j+3),icon(o.ic)+esc(o.title),'quick padNav',o.title,'data-action="'+o.id+'"')).join('')
+ const back=inside?btn('pad-back',icon('left')+'Back to rows','quick padBack','Back to rows','data-action="back"'):''
+ const hint=base.items[3].id==='done'?'Choose a row, then a key.':'Choose a row, then a key. More has Done.'
+ setHTML('shortList',rows+'<div class="padActions">'+nav+'</div><div class="padHint">'+(back||'<span>'+hint+'</span>')+'</div>')
+ if(inside)return $(scanIndex===5?'pad-back':'pad-'+shortCurrent().id)
+ return $(scanIndex<3?'band'+scanIndex:'nav'+scanIndex)
+}
+function shortPaint(){
+ if(!shortStack.length){
+  if(picker)shortPage(picker.symbols?'Pick a symbol':'Pick a part',[...pickChoices(),backItem])
+  else if(editing()){
+   shortPage('Edit line '+(S.line+1),editChoices())
+   // Matrix cells start at the first digit row, including after a digit.
+   if(shortCurrent()?.inline&&owner()?.t==='matrix')scanIndex=1
+  }
+  else shortPage('Line '+(S.line+1),lineChoices())
+ }
+ const {title,items,insideRow}=shortStack.at(-1)
+ const pad=!!(insideRow||items[0].inline)
+ $('coach').hidden=picker?false:page!=='practice'||shortStack.length>1
+ scanIndex=(scanIndex+items.length)%items.length
+ const item=items[scanIndex]
+ $('shortTitle').textContent=pad?(insideRow?'Choose a key':label()):title
+ $('position').textContent=(scanIndex+1)+' of '+items.length
+ $('shortList').classList.toggle('entryPad',pad)
+ let el
+ if(pad)el=drawPad(insideRow)
+ else{
+ setHTML('shortList',items.map((o,i)=>{
+  const pic=icons[o.ic]?icon(o.ic):'<span class="dots" aria-hidden="true">•••</span>'
+  const label='<span class="choiceText"><strong>'+esc(o.title)+'</strong>'+(o.note?'<small>'+esc(o.note)+'</small>':'')+'</span>'
+  return btn('quick'+i,(o.key?'':'<span class="choiceIcon">'+pic+'</span>')+label+(o.items?icon('chev','into'):''),
+   'quick'+(o.key?' quickKey':'')+(o.row?' quickRow':''),o.title,'data-action="'+o.id+'"')
+ }).join(''))
+ el=$('quick'+scanIndex)
+ }
+ el.classList.add('scanTarget')
+ setHTML('switchHelp','<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Choose</span>')
+ $('scanLabel').textContent=item.title
+ if(picker)showDestination(item)
+ if(!document.hidden){
+  const box=el.getBoundingClientRect()
+  if(box.bottom>innerHeight||box.top<$('scan').getBoundingClientRect().bottom)el.scrollIntoView({block:'nearest'})
+  say(item.title+(item.note?'. '+item.note:'')+'. '+$('position').textContent)
+ }
+}
+
+</script>
+<script>
+'use strict'
+let tabFocus=false
+D.addEventListener('cancel',e=>{e.preventDefault();close()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else paintScan()})
+document.addEventListener('pointerdown',()=>{tabFocus=false})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(e.detail&&(b||e.target.closest('[data-line],#magnify')))clicks++
+ if(b){
+  if(!b.disabled)action(b.id)
+  return
+ }
+ if(modal)return
+ if(picker){
+  if(e.target.closest('#magnify')){commitPick();return}
+  if(e.target.closest('[data-line]'))picker=null
+  else return
+ }
+ const row=e.target.closest('[data-line]')
+ const focus=e.target.closest('#magnify')
+ if(!row&&!focus)return
+ if(focus&&!editing())return
+ const seq=e.target.closest('[data-path]')
+ const ln=row?+row.dataset.line:S.line
+ if(!seq){
+  if(!focus)selectLine(ln)
+  draw();return
+ }
+ const path=seq.dataset.path?seq.dataset.path.split('.').map(Number):[]
+ const selected=ln===S.line&&editing()&&eqPath(path,S.path)
+ if(ln!==S.line)selectLine(ln)
+ enterEdit()
+ if(path.length&&!selected)locate(path,null,true)
+ else{
+  let index=0
+  for(const child of seq.children){
+   if(!child.hasAttribute('data-i'))continue
+   const rect=child.getBoundingClientRect()
+   if(e.clientX>rect.left+rect.width/2)index=Number(child.dataset.i)+1
+  }
+  locate(path,index)
+ }
+ $('paper').focus({preventScroll:true});draw()
+})
+function flash(k){
+ const b=[...$('keypad').querySelectorAll('[data-char]')].find(b=>b.dataset.char===k)
+ if(!b)return
+ b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),120)
+}
+document.addEventListener('keydown',e=>{
+ const k=e.key,low=k.toLowerCase(),ctrl=e.ctrlKey||e.metaKey
+ if(e.altKey||e.isComposing||['Alt','Meta','Control','Shift','CapsLock'].includes(k))return
+ if(e.target.closest?.('a')&&k==='Enter'&&mode==='keyboard')return
+ if(k==='Tab'){
+  if(!e.repeat)steps++
+  if(picker){e.preventDefault();if(!e.repeat)advancePick(e.shiftKey?-1:1);return}
+  if(!modal&&!tabFocus&&editing()&&(S.path.length||line().some(x=>x.a))&&!ctrl){
+   if(S.path.length||(e.shiftKey?S.pos>0:S.pos<line().length)){
+    e.preventDefault();if(!e.repeat)stepBox(e.shiftKey?-1:1)
+    return
+   }
+  }
+  tabFocus=true;return
+ }
+ if(k==='Escape'){
+  e.preventDefault();if(e.repeat)return
+  steps++
+  if(modal)close()
+  else if(mode==='two'&&shortStack.length>1)shortBack()
+  else if(picker)stopPicker()
+  else if(mode!=='keyboard'){mode='keyboard';draw()}
+  else if(editing())cancel()
+  else $('paper').focus({preventScroll:true})
+  return
+ }
+ if(!e.repeat&&(!ctrl||['y','z','d','a'].includes(low)))steps++
+ if(mode!=='keyboard'&&!ctrl&&(k===' '||k==='Enter')){
+  e.preventDefault();if(e.repeat)return
+  if(mode==='two'&&k===' '){scanIndex++;paintScan()}
+  else choose()
+  return
+ }
+ if(modal)return
+ if(picker){
+  if(k==='ArrowRight'||k==='ArrowLeft'){
+   e.preventDefault();if(!e.repeat)advancePick(k==='ArrowRight'?1:-1);return
+  }
+  if(ctrl||k==='F1')stopPicker()
+  else if(k.length===1||k==='Delete'||k==='Backspace')commitPick()
+  else return
+ }
+ if(tabFocus&&e.target.tagName==='BUTTON'&&(k===' '||k==='Enter'))return
+ if(ctrl){
+  if(!['z','y','d','a','arrowleft','arrowright'].includes(low))return
+  e.preventDefault();if(e.repeat)return
+  if(low==='d')duplicate()
+  else if(low==='a'){enterEdit();action('select')}
+  else if(low.startsWith('arrow'))stepBox(low==='arrowleft'?-1:1)
+  else historyMove(low==='y'||e.shiftKey)
+  return
+ }
+ if(k.length!==1&&!['Enter','Delete','Backspace','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End','F1'].includes(k))return
+ e.preventDefault()
+ if(e.repeat&&(prefs.guard||k==='Enter'||(/^[\/^_]$/.test(k))))return
+ tabFocus=false
+ if(k==='F1'){show('help');return}
+ if(k==='Enter'){if(e.shiftKey)addLine();else if(editing())done();else duplicate();return}
+ if(k==='Delete'||k==='Backspace'){erase(k==='Delete');return}
+ if(k==='ArrowLeft'||k==='ArrowRight'){move(k==='ArrowLeft'?-1:1,e.shiftKey);return}
+ if(k==='ArrowUp'||k==='ArrowDown'){vertical(k==='ArrowUp'?-1:1);return}
+ if(k==='Home'||k==='End'){enterEdit();locate(S.path,k==='Home'?0:null);draw();return}
+ if(low==='e'&&!editing()){action('edit');return}
+ if(k==='/'){put('frac',null,true);return}
+ if(k==='^'||k==='_'){put(k==='^'?'power':'sub');return}
+ if(k==='√'){put('root');return}
+ if(/^[a-z0-9 +*÷×=().,;:?!θπℝℤ°%{}<>≥≤±−∩∪∈∉∅⊆⊂≠|∞\[\]\-]$/i.test(k)){type(k);flash(k==='-'?'−':k==='*'?'×':k)}
+})
+document.addEventListener('paste',e=>{
+ if(modal)return
+ if(picker)commitPick()
+ e.preventDefault()
+ const raw=e.clipboardData.getData('text/plain')
+ if(raw.length>250||/[\r\n]/.test(raw))return tell('Paste up to 250 characters on one line.')
+ if(raw)type(raw)
+})
+document.addEventListener('copy',e=>{
+ if(modal||!editing()||!hasSel())return
+ e.preventDefault();e.clipboardData.setData('text/plain',plain(at().slice(start(),end())))
+})
+window.addEventListener('beforeprint',()=>{cleanContent();align($('printed'))})
+window.addEventListener('resize',()=>{align($('paper'));if($('preview'))align($('preview'))})
+initChrome()
+focusPage()
+if(document.body.dataset.site)resumeWriting()
+storeState()
+draw()
+
+</script>
+</body></html>
