@@ -41,22 +41,28 @@ const mathsModes={
 const args=new URLSearchParams(location.search)
 let auto=args.get('scan')==='one',timer
 let maths=args.get('demo')==='maths'
+let assessment=args.get('assessment')==='1'
 let graph=Object.hasOwn(exercises,args.get('task'))?args.get('task'):'warm'
 let page=Object.hasOwn(writing,args.get('page'))?args.get('page'):'writing'
 const mathsLink=mode=>`mathdesk/index.html?page=${page}&mode=${mode}`
 function renderHome(update=false){
+ if(assessment&&graph==='warm')graph='paper'
+ const flag=assessment?'&assessment=1':''
  const selected=maths?page:graph
  desks.forEach(t=>t.setAttribute('aria-pressed',String((t.dataset.desk==='maths')===maths)))
  document.querySelector('.tabs').hidden=maths
+ byId('conditions').hidden=maths
+ all('[data-condition]').forEach(t=>t.setAttribute('aria-pressed',String((t.dataset.condition==='assessment')===assessment)))
+ document.querySelector('[data-task="warm"]').hidden=assessment
  byId('mathTabs').hidden=!maths
  all('[data-task],[data-page]').forEach(t=>t.setAttribute('aria-pressed',String((t.dataset.task||t.dataset.page)===selected)))
  const [kind,title,detail]=(maths?writing:exercises)[selected]
- byId('kind').textContent=kind
+ byId('kind').textContent=!maths&&assessment?kind.replace('Practice','Assessment'):kind
  byId('name').textContent=title
  byId('detail').textContent=detail
  byId('axes').style.display=maths?'none':''
- byId('art').innerHTML=maths?mathsArt(page):illustration(graph)
- byId('paper').hidden=maths||graph!=='paper'
+ byId('art').innerHTML=maths?mathsArt(page):assessment&&graph==='blank'?'':illustration(graph)
+ byId('paper').hidden=maths||assessment||graph!=='paper'
  byId('graphChecklist').hidden=maths
  byId('mathChecklist').hidden=!maths
  modes.forEach((a,i)=>{
@@ -66,11 +72,18 @@ function renderHome(update=false){
   const [name,desc]=maths?mathsModes[mode]:graphModes[i]
   a.querySelector('b').textContent=name
   a.querySelector('small').textContent=desc
-  a.href=maths?mathsLink(mode==='manual'?'two':mode):`graph.html?task=${graph}&mode=${mode}`
+  a.href=maths?mathsLink(mode==='manual'?'two':mode):`graph.html?task=${graph}&mode=${mode}${flag}`
  })
- practice.hidden=maths
- if(update)try{history.replaceState(null,'',(maths?'?demo=maths&page='+page:'?task='+graph)+(auto?'&scan=one':''))}catch{}
+ practice.hidden=maths||assessment
+ byId('limits').hidden=maths||!assessment
+ byId('limits').textContent='Assessment hides cursor coordinates and hints. '+(graph==='paper'?'Enter your own table value. ':'')+'This demo has no exam approval.'
+ if(update)try{history.replaceState(null,'',(maths?'?demo=maths&page='+page:'?task='+graph+flag)+(auto?'&scan=one':''))}catch{}
 }
+all('[data-condition]').forEach(t=>t.addEventListener('click',()=>{
+ assessment=t.dataset.condition==='assessment'
+ renderHome(true)
+ if(stepped)defaultLink().focus()
+}))
 desks.forEach(t=>t.addEventListener('click',()=>{
  maths=t.dataset.desk==='maths'
  renderHome(true)
@@ -85,12 +98,13 @@ all('[data-task],[data-page]').forEach(t=>t.addEventListener('click',()=>{
 renderHome()
 byId('tips').addEventListener('click',()=>byId('help').showModal())
 let stepped=false
-const defaultLink=()=>maths?document.querySelector('[data-mode="manual"]'):practice
+const defaultLink=()=>maths||assessment?document.querySelector('[data-mode="manual"]'):practice
+const choices=()=>[desks[maths?0:1],...(maths?all('[data-page]'):all('[data-condition][aria-pressed=false],[data-task]:not([hidden])'))]
 const oneLink=document.querySelector('[data-mode="one"]')
 function automatic(target){
  clearTimeout(timer)
  if(!auto||document.hidden)return
- const stops=[oneLink,desks[maths?0:1],...all(maths?'[data-page]':'[data-task]')]
+ const stops=[oneLink,...choices()]
  const selected=target||stops[(stops.indexOf(document.activeElement)+1)%stops.length]
  selected.focus()
  timer=setTimeout(()=>automatic(),1800)
@@ -116,7 +130,7 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();if(e.repeat)return
    const target=document.activeElement
    if(target===oneLink)oneLink.click()
-   else{if(target.matches('[data-desk],[data-task],[data-page]'))target.click();automatic(oneLink)}
+   else{if(target.matches('[data-desk],[data-task],[data-page],[data-condition]'))target.click();automatic(oneLink)}
   }
   return
  }
@@ -124,8 +138,8 @@ document.addEventListener('keydown',e=>{
  if(e.key===' '&&(stepped||document.activeElement===document.body)){
   e.preventDefault();if(e.repeat)return
   stepped=true
-  const stops=[desks[maths?0:1],...all(maths?'[data-page]':'[data-task]'),...modes.filter(a=>!a.hidden)]
-  if(!maths)stops.push(practice)
+  const stops=[...choices(),...modes.filter(a=>!a.hidden)]
+  if(!practice.hidden)stops.push(practice)
   stops[(stops.indexOf(document.activeElement)+1)%stops.length].focus()
  }
  if(e.key==='Enter'&&document.activeElement===document.body){

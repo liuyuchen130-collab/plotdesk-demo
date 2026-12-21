@@ -36,15 +36,18 @@ const modes={keyboard:'Keyboard & mouse',two:'2 switches',one:'1 switch'};
 // Only the coordinate domain differs between exercises. Keep it consistent across
 // keyboard nudges, pointer hits, scanning, zoom, undo, and printed graphs.
 const args=new URLSearchParams(location.search);
-const exam=args.get('task')==='paper', guided=!exam&&args.get('task')==='practice';
-const startKind=exam?'paper':args.get('task')==='blank'?'blank':'warm';
+// Assessment is fixed for a launch. The paper and the blank grid support both modes.
+const assessment=args.get('assessment')==='1';
+const exam=args.get('task')==='paper', guided=!assessment&&!exam&&args.get('task')==='practice';
+const startKind=exam?'paper':assessment||args.get('task')==='blank'?'blank':'warm';
+const manualTable=assessment&&exam;
 const inputMode=guided?'two':['two','one','manual'].includes(args.get('mode'))?args.get('mode'):'keyboard';
 const maxX=exam?5:6,minY=exam?0:-1,maxY=exam?7:6;
 const source='https://www.cambridgeinternational.org/Images/526143-june-2024-question-paper-21.pdf#page=12';
 const initial=kind=>({kind,points:(kind==='warm'?[[1,5],[1.5,2],[2,1],[2.5,.8],[6,5]]:[]).map(([x,y],id)=>({id:id+1,x,y})),uid:6,bends:null,line:null});
 let G=initial(startKind),past=[],future=[],tool='plot',cur=startKind==='warm'?{x:3,y:2}:{x:0,y:0},picked=null,step=.1,index=0,view,zoom=0;
 let bend={},bundo=[],bredo=[],turn=false,angle=0,rulerOriginal=null,activeDialog='',modalFocus=null;
-const levels=[1,1.5,2,3,4], STORE='plotdesk:v1:'+(guided?'practice':startKind)+':'+inputMode;
+const levels=[1,1.5,2,3,4], STORE=(assessment?'plotdesk:assessment:v1:':'plotdesk:v1:')+(guided?'practice':startKind)+':'+inputMode;
 let glide=null, glideTimer=0, glideEnabled=true;
 let prefs={read:true,contrast:false,repeat:false,speed:1600},mode='keyboard',scanTimer,scanPos=0,scanGroup='',scanName='',toastTimer,liveTimer;
 let saved=true;
@@ -55,6 +58,7 @@ try{
    Object.assign(prefs,loaded.prefs);
  }
 }catch(e){saved=false}
+if(assessment)Object.defineProperty(prefs,'read',{value:false,writable:false,configurable:false});
 function persist(){
  try{localStorage.setItem(STORE,JSON.stringify({G,cur:onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs}));saved=true}
  catch(e){saved=false}
@@ -146,7 +150,7 @@ function bendTo(v){
  const a=pp[index],b=pp[index+1],k=key(a,b);
  bundo.push({index,bend:cp(bend)});bredo=[];if(bundo.length>120)bundo.shift();
  const y=(a.y+b.y)/2;
- bend[k]=round(clamp(round(v),minY-y,maxY-y));centerSegment();render();say('Bend '+fmt(bend[k]))
+ bend[k]=round(clamp(round(v),minY-y,maxY-y));centerSegment();render();say(assessment?'Curve adjusted':'Bend '+fmt(bend[k]))
 }
 function nudge(dir,big=false){
  const dx=(dir==='right')-(dir==='left'),dy=(dir==='up')-(dir==='down');
@@ -202,10 +206,10 @@ function graph(w,h,exporting=false){
  let x0=0,y0=minY;
  if(z!==1){
   const ow=maxX/z,oh=(maxY-minY)/z;
-  const minX=clamp(cur.x-ow*.85,0,maxX-ow),maxX=clamp(cur.x-ow*.15,0,maxX-ow);
-  const minY=clamp(cur.y-oh*.85,minY,maxY-oh),maxY=clamp(cur.y-oh*.15,minY,maxY-oh);
-  x0=clamp(view&&view.z===z?view.x0:cur.x-ow*.5,minX,maxX);
-  y0=clamp(view&&view.z===z?view.y0:cur.y-oh*.5,minY,maxY);
+  const left=clamp(cur.x-ow*.85,0,maxX-ow),right=clamp(cur.x-ow*.15,0,maxX-ow);
+  const bottom=clamp(cur.y-oh*.85,minY,maxY-oh),top=clamp(cur.y-oh*.15,minY,maxY-oh);
+  x0=clamp(view&&view.z===z?view.x0:cur.x-ow*.5,left,right);
+  y0=clamp(view&&view.z===z?view.y0:cur.y-oh*.5,bottom,top);
  }
  const X=x=>ml+(x-x0)*sx,Y=y=>b-(y-y0)*sy;
  if(!exporting)view={x0,y0,sx,sy,X,Y,l:ml,r,t:mt,b,z};
@@ -370,9 +374,17 @@ function panel(){
 if(exam){
  document.title='O Level 4024/21 · Q8(a) · Plotdesk';
  $('qNumber').textContent='Q8(a)';
- $('title').innerHTML='Exponential curve <a class="source" href="'+source+'" target="_blank" rel="noopener noreferrer">June 2024 paper</a>';
+ $('title').innerHTML='Exponential curve'+(assessment?'':' <a class="source" href="'+source+'" target="_blank" rel="noopener noreferrer">June 2024 paper</a>');
  $('prompt').innerHTML='For <i>y</i> = 2<sup><i>x</i></sup> / 5, work out <i>y</i> at <i>x</i> = 5. Plot all six points and shape the curve.';
- document.querySelector('.ref tbody').innerHTML='<tr><th scope="row">x</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th scope="row">y</th><td>0.2</td><td>0.4</td><td>0.8</td><td>1.6</td><td>3.2</td><td id="missing" title="Plot a point at x = 5 to fill in your value" aria-label="Your value at x = 5">?</td></tr>';
+ document.querySelector('.ref tbody').innerHTML='<tr><th scope="row">x</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><th scope="row">y</th><td>0.2</td><td>0.4</td><td>0.8</td><td>1.6</td><td>3.2</td><td id="missing">?</td></tr>';
+ if(manualTable){
+  $('missing').innerHTML=btn('answer','?','','','aria-haspopup="dialog" aria-keyshortcuts="T"');
+  $('prompt').innerHTML='For <i>y</i> = 2<sup><i>x</i></sup> / 5, enter your value in the last cell. Plot all six points and shape the curve.';
+ }else $('missing').title='Plot a point at x = 5 to fill in your value';
+}
+if(assessment){
+ document.body.classList.add('assessment');
+ document.title='Assessment · '+document.title;
 }
 // Count inputs without recording their content. A held key counts once.
 const session={keys:0,clicks:0};
@@ -393,13 +405,17 @@ function render(rebuild=false){
  $('edit').title='Edit point (E)';
  const focused=document.activeElement.id;
  document.body.classList.toggle('contrast',prefs.contrast);
- $('activity').innerHTML=exam?'O Level'+ic('chev',17):(G.kind==='warm'?'Warm-up':'Blank start')+ic('chev',17);
- $('activity').setAttribute('aria-label','Exercise and restart');
+ $('activity').innerHTML=(assessment?'Assessment':exam?'O Level':G.kind==='warm'?'Warm-up':'Blank start')+ic('chev',17);
+ $('activity').setAttribute('aria-label',assessment?'Assessment, restart or leave':'Exercise and restart');
  $('inputs').innerHTML=ic(mode)+`<span>${mode==='two'?(glideEnabled?'2 switches · Glide':'2 switches · Step'):modes[mode]}</span>`+ic('chev',16);
  $('inputs').setAttribute('aria-label','Input settings, '+modes[mode]);
  $('guide').innerHTML=ic('help')+'<span>Guide</span>';
  $('finish').textContent='Finish';
- if(exam){
+ if(manualTable){
+  const value=tableValue();
+  $('answer').textContent=value||'?';
+  $('answer').setAttribute('aria-label',value?'Edit table value '+value:'Enter table value at x = 5');
+ }else if(exam){
   const answers=G.points.filter(p=>p.x===5);
   $('missing').textContent=answers.length===1?fmt(answers[0].y):'?';
   $('missing').setAttribute('aria-label',answers.length===1?'Your value '+fmt(answers[0].y):'Place one point at x = 5');
@@ -415,9 +431,10 @@ function render(rebuild=false){
 }
 const mathsButton=document.createElement('button');
 mathsButton.id='writeMaths';mathsButton.textContent='Write maths';
-$('activity').after(mathsButton);
+if(!assessment)$('activity').after(mathsButton);
 function openDemo(id){
  if(hasDraft()){pending=id;return showDialog('pending')}
+ if(assessment)return showDialog('leave');
  if(id==='goHome'){location.href='index.html?task='+startKind+(mode==='one'?'&scan=one':'');return}
  const page=['writing','blank','practice','matrix','powers'].includes(args.get('mathPage'))?args.get('mathPage'):'writing';
  const params=new URLSearchParams({page,mode,graph:guided?'practice':startKind,graphMode:inputMode});
@@ -425,6 +442,7 @@ function openDemo(id){
  location.href='mathdesk/index.html?'+params;
 }
 $('backHome').addEventListener('click',e=>{
+ if(assessment){e.preventDefault();if(glide)stopGlide();route('goHome');return}
  if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&hasDraft()){e.preventDefault();openDemo('goHome')}
 });
 function route(id){
@@ -440,6 +458,7 @@ function route(id){
  }
  if(id.startsWith('step')){step=[.1,.5,1][+id.slice(-1)];render();say('Step '+step);return}
  switch(id){
+  case 'answer':if(manualTable)showDialog('answer');return;
   case 'activity':case 'inputs':case 'guide':return showDialog(id);
   case 'finish':
    if(hasDraft()){pending='finish';return showDialog('pending')}
@@ -467,6 +486,40 @@ new ResizeObserver(draw).observe($('surface'));
 
 
 const D=$('modal');
+// The table is a separate response. Never infer its contents from a point.
+let answerDraft='';
+const numberPattern=/^-?(?:\d+\.?\d*|\.\d+)$/;
+function tableValue(){
+ return typeof G.answer==='string'&&G.answer.length<=10&&numberPattern.test(G.answer)?G.answer:''
+}
+function numberPad(){
+ const rows=[['1','2','3','4'],['5','6','7','8'],['9','0','.','-']];
+ const grid=rows.map((row,i)=>`<div id="digits${i}" class="digitRow" role="group" aria-label="${row.join(' ')}">`+
+  row.map(n=>btn(n==='.'?'decimal':n==='-'?'sign':'digit'+n,n==='-'?'−':n,n==='.'?'Decimal point':n==='-'?'Change sign':'')).join('')+'</div>').join('');
+ const help=mode==='keyboard'?'Type or choose digits. Press Enter to save.':mode==='one'?'Press Space to select a row, then a key.':'Space moves. Enter selects a row, then a key.';
+ return `<p class="lead">${help} Your entry stays separate from the graph.</p>
+  <output id="answerDraft" aria-label="Your entry" aria-live="polite">${answerDraft||'?'}</output>
+  <div id="numberPad">${grid}</div><p id="entryNote" role="status"></p>`+
+  pair(btn('erase','Delete digit'),btn('saveValue','Save value','','primary'))+btn('dismiss','Cancel','','foot')
+}
+function enterValue(id){
+ const note=$('entryNote');
+ note.textContent='';
+ if(id==='saveValue'){
+  if(answerDraft&&!numberPattern.test(answerDraft)){note.textContent='Enter a number or delete the entry to leave it blank.';return}
+  if(answerDraft!==tableValue())commit(()=>G.answer=answerDraft);
+  closeDialog();toast(answerDraft?'Table value saved':'Table value cleared');return
+ }
+ let next=answerDraft;
+ if(/^digit\d$/.test(id))next+=id.slice(-1);
+ else if(id==='decimal'&&!next.includes('.'))next+='.';
+ else if(id==='sign')next=next.startsWith('-')?next.slice(1):'-'+next;
+ else if(id==='erase')next=next.slice(0,-1);
+ if(next.length>10)note.textContent='The table holds up to 10 characters.';
+ else answerDraft=next;
+ $('answerDraft').textContent=answerDraft||'?';
+ if(mode!=='keyboard')resetScanner()
+}
 const option=(id,icon,name,desc,sel)=>btn(id,ic(icon)+`<div>${name}<p>${desc}</p></div>`,'','option',sel==null?'':`aria-pressed="${sel}"`);
 function showDialog(type){
  const focus=document.activeElement.id;
@@ -474,7 +527,23 @@ function showDialog(type){
  activeDialog=type;
  let title='',html='';
  const end=btn('dismiss','Done','','primary foot');
- if(type==='activity'){
+ if(type==='answer'){
+  title='Table value at x = 5';
+  answerDraft=tableValue();html=numberPad()
+ }
+ if(type==='leave'){
+  title='Leave assessment?';
+  html='<p class="lead">'+(saved?'Your confirmed work stays in this browser, separate from Practice.':'Save an image first. This browser cannot store your work.')+'</p>'+
+   pair(btn('dismiss','Keep working','','primary'),btn('leaveNow','Leave'))
+ }
+ if(type==='activity'&&assessment){
+  title='Assessment mode';
+  html='<p class="lead">Cursor coordinates and lesson hints are off. This demo has no exam approval. You can undo a restart.</p>'+
+   (manualTable?option('enterTable','grid','Enter table value','Edit your answer independently of the graph.'):'')+
+   option(startKind,'reset','Restart assessment',exam?'June 2024 · 4024/21 · Q8(a)':'Q6 · Curve and tangent')+
+   option('goHome','book','Leave assessment','Return to the activity menu.')+btn('dismiss','Keep working','','foot')
+ }
+ if(type==='activity'&&!assessment){
   title='Exercise';
   html='<p class="lead">Restart this graph or return to the other exercises. You can undo a restart.</p>'+
    (exam?option('paper','grid','Restart O Level','June 2024 · 4024/21 · Q8(a)'):option(startKind,'grid','Restart graph',startKind==='warm'?'Five points are provided.':'Start with an empty grid.'))+
@@ -489,9 +558,16 @@ function showDialog(type){
    option('manual','two','Two switches · Step','No timing needed. Space advances, Enter selects. Hold Space to scan faster.',mode==='two'&&!glideEnabled)+
    option('one','one','One switch','The highlight advances automatically. Press Space to select.',mode==='one')+
    `<div class="opts">Auto-scan interval${btn('speed',(prefs.speed/1000)+' s '+ic('chev',16),'Cycle scan interval, '+prefs.speed/1000+' seconds')}</div>`+
-   [['repeat','Ignore held keys'],['read','Show cursor coordinates'],['contrast','Stronger grid contrast']].map(([id,t])=>`<div class="opts">${t}${btn('opt'+id,prefs[id]?'On':'Off',t,'',`aria-pressed="${prefs[id]}"`)}</div>`).join('')+end
+   [['repeat','Ignore held keys'],['read','Show cursor coordinates'],['contrast','Stronger grid contrast']].filter(([id])=>!assessment||id!=='read').map(([id,t])=>`<div class="opts">${t}${btn('opt'+id,prefs[id]?'On':'Off',t,'',`aria-pressed="${prefs[id]}"`)}</div>`).join('')+end
  }
- if(type==='guide'){
+ if(type==='guide'&&assessment){
+  title='Assessment controls';
+  html='<p class="lead">Cursor coordinates are hidden throughout this assessment. Zoom and grid contrast remain available.</p>'+
+   (manualTable?'<h3>Table</h3><p>Choose the last cell or press T. Enter a value, then choose Save value. Moving a point does not change your entry.</p>':'')+
+   '<h3>Graph</h3><p>Use WASD or the arrows to move. Space confirms. E edits a point, Q selects another point and E saves the move. Use + and − to zoom and 0 to reset.</p>'+
+   '<h3>Switches</h3><p>With two switches, Space advances and Enter selects. With one switch, wait for the highlight and press Space. Choose Finish to review and save a copy.</p>'+end
+ }
+ if(type==='guide'&&!assessment){
   title='Try the graph';
   html=`<p class="lead">This is a drawing exercise. The table gives the values for <i>y</i> = 2<i>x</i> + 12/<i>x</i> − 9. You decide where the points, curve and tangent go.</p>
   <h3>1. Plot and correct</h3><p>${G.kind==='warm'?'Five points are supplied. Add (3, 1), (4, 2) and (5, 3.4).':'Plot the eight points in the table.'} Use WASD, the arrows or a tap on the grid. Press Space to place a point. Try placing one a square too high. In Edit, select it with Q or a tap, adjust it and save.</p>
@@ -501,7 +577,7 @@ function showDialog(type){
   <h3>Keyboard shortcuts</h3><div class="keys">${[['P E C R','Plot, Edit, Curve, Ruler'],['W A S D / arrows','Tap to nudge, hold to travel'],['Shift + move','Move 1 unit or bend faster'],['Q / Shift + Q','Next / previous point'],['Space / Enter','Confirm current action'],['Esc','Cancel or go back'],['Ctrl + Z / Y','Undo / redo'],['+  −  0','Zoom in, out, reset'],['F','Finish and review'],['H','Guide'],['2 / 3','Glide / step scanning'],['1','One switch scanning']].map(([a,b])=>`<span><kbd>${a}</kbd></span><span>${b}</span>`).join('')}</div>
   <h3>Correct a point</h3><p>Choose Edit or press E to select the last point you placed. Move it with the arrows and press E again to save. To select another point, tap it or press Q.</p><p>With two switches, press Space immediately after placing a point to edit it. Press Enter instead to continue plotting. While editing, Space changes the highlighted control and Enter uses it. After moving, press Space once to highlight Save move, then press Enter.</p><h3>Two switches with Glide</h3><p>Press 2, then Enter. The orange guide sweeps across the columns, then the rows. For each axis, press Enter for the whole number and again for tenths. At the end of either axis, Glide skips the tenths. Space jumps to the next choice. On review, Enter confirms and Space offers corrections. The review waits for you. To slow the sweep, change the auto-scan interval in Input settings.</p><h3>Other switch controls</h3><p>In two-switch mode use Space for next and Enter to select. In one-switch mode press Space as the highlight cycles. First select a group, then a button. Select the whole group again to go back. For a new start, open the exercise menu next to Plotdesk.</p>`+end
  }
- if(type==='guide'&&exam){
+ if(type==='guide'&&exam&&!assessment){
   title='Cambridge O Level · Q8(a)';
   html=`<p class="lead">Adapted from June 2024 Mathematics 4024/21, page 12, parts (i) and (ii). Open the original paper using the link above the graph.</p>
    <h3>Complete the table</h3><p>Find the missing value of <i>y</i> yourself. When you place one point at <i>x</i> = 5, its height appears in the last cell. Edit that point to change the entry.</p>
@@ -518,14 +594,16 @@ function showDialog(type){
   html=`<p class="lead">${G.points.length} point${G.points.length===1?'':'s'} · ${G.bends?'Curve saved':'No curve'} · ${G.line?'Line drawn':'No ruler line'}. The full grid will be saved without the cursor.</p>
   <img id="preview" alt="Preview of your graph with confirmed points, curve and ruler line">
   <p id="exportMessage">Keep a copy on this device. Nothing is sent.</p>
-  ${pair(btn('print',ic('print')+'Print / PDF'),btn('download',ic('download')+'Save image','','primary'))}${btn('dismiss','Back to graph','','foot')}
+  ${pair(btn('print',ic('print')+'Print / PDF'),btn('download',ic('download')+'Save image','','primary'))}${btn('dismiss','Back to graph','','foot')}`
+  if(assessment)html+=btn('goHome','Leave assessment','','foot')
+  else html+=`
   <section class="review-note"><h3>Team test notes</h3><p>Counts include practice and graph controls since this page opened. Dialogs are excluded. A held key counts once. No notes are sent.</p>
   <pre id="report"></pre>${pair(btn('copyReport','Copy notes'),btn('goHome','All exercises'))}<div id="copied" role="status"></div></section>`
  }
  D.className=type;
  D.innerHTML=`<div class="between"><h2 id="dialogTitle">${title}</h2>${btn('xclose',ic('close'),'Close','icon')}</div>`+html;
  if(!D.open)D.showModal();
- if(type==='review'){$('preview').src=svgURL();$('report').textContent=reviewText()}
+ if(type==='review'){$('preview').src=svgURL();if(!assessment)$('report').textContent=reviewText()}
  if(focus&&D.contains($(focus)))$(focus).focus({preventScroll:true});
  else {D.scrollTop=0;$('xclose').focus({preventScroll:true})}
  resetScanner();
@@ -538,6 +616,11 @@ function closeDialog(){
 }
 function dialogAction(id){
  if(id==='xclose'||id==='dismiss')return closeDialog();
+ if(activeDialog==='answer')return enterValue(id);
+ if(id==='enterTable'&&manualTable)return showDialog('answer');
+ if(id==='leaveNow'&&activeDialog==='leave'){
+  location.href='index.html?task='+startKind+'&assessment=1'+(mode==='one'?'&scan=one':'');return
+ }
  if(id==='copyReport'){
   (async()=>{try{await navigator.clipboard.writeText(reviewText());$('copied').textContent='Copied. Add your comments before sharing.'}
   catch{const range=document.createRange();range.selectNodeContents($('report'));window.getSelection().removeAllRanges();window.getSelection().addRange(range);$('copied').textContent='Select and copy the notes above.'}})();return
@@ -550,7 +633,8 @@ function dialogAction(id){
  if(id==='speed'){
   let times=[900,1200,1600,2000,2500,3200];prefs.speed=times[(times.indexOf(prefs.speed)+1)%times.length];
  }else if(id.startsWith('opt')){
-  let k=id.slice(3);prefs[k]=!prefs[k]
+  let k=id.slice(3);if(assessment&&k==='read')return;
+  prefs[k]=!prefs[k]
  }else if(id==='discardDraft'||id==='keepDraft'){
   const dest=pending;
   closeDialog();
@@ -564,7 +648,8 @@ function dialogAction(id){
 function svgURL(){
  // Preserve equal axis units on the paper export, regardless of screen shape.
  const height=exam?1558:770;
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="${height}" viewBox="0 0 1100 ${height}"><rect width="1100" height="${height}" fill="white"/><g font-family="Segoe UI,Arial,sans-serif" fill="#192942"><text x="38" y="49" font-size="25" font-weight="650">${exam?'Cambridge O Level   ·   4024/21   ·   June 2024   ·   Q8(a)':'Q6   ·   Curve and tangent'}</text><text x="1062" text-anchor="end" y="49" font-size="18">Plotdesk   /   ${exam?'Graph drawing':G.kind==='warm'?'Warm-up · 5 points provided':'Blank start'}</text><text x="38" y="82" font-size="18">${exam?'y = 2ˣ / 5     ·     0 ≤ x ≤ 5     ·     My value at x = 5 is '+$('missing').textContent:'Plot the points, shape the curve and draw a tangent at x = 4.'}</text><g transform="translate(16,90)">${graph(1068,exam?1437.2:650,true)}</g></g></svg>`;
+ const response=manualTable?tableValue()||'?':exam?$('missing').textContent:'';
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="${height}" viewBox="0 0 1100 ${height}"><rect width="1100" height="${height}" fill="white"/><g font-family="Segoe UI,Arial,sans-serif" fill="#192942"><text x="38" y="49" font-size="25" font-weight="650">${exam?'Cambridge O Level   ·   4024/21   ·   June 2024   ·   Q8(a)':'Q6   ·   Curve and tangent'}</text><text x="1062" text-anchor="end" y="49" font-size="18">Plotdesk   /   ${assessment?'Assessment':exam?'Graph drawing':G.kind==='warm'?'Warm-up · 5 points provided':'Blank start'}</text><text x="38" y="82" font-size="18">${exam?'y = 2ˣ / 5     ·     0 ≤ x ≤ 5     ·     My value at x = 5 is '+response:'Plot the points, shape the curve and draw a tangent at x = 4.'}</text><g transform="translate(16,90)">${graph(1068,exam?1437.2:650,true)}</g></g></svg>`;
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 async function savePNG(){
@@ -691,8 +776,12 @@ window.addEventListener('blur',()=>{stopHold();clearTimeout(glideTimer)});
 window.addEventListener('focus',()=>{if(glide)updateGlide()});
 
 
-const groups=()=>[['toolsBody','Controls'],['tabs','Tools'],['history','History & zoom'],['session','Settings & finish'],['activity','Exercise']];
+const groups=()=>[['toolsBody','Controls'],['tabs','Tools'],...(manualTable?[['answer','Table value']]:[]),['history','History & zoom'],['session','Settings & finish'],['activity','Exercise']];
 function scanItems(){
+ if(activeDialog==='answer'){
+  if(scanGroup)return [...$(scanGroup).querySelectorAll('button'),$(scanGroup)];
+  return [...D.querySelectorAll('.digitRow'),$('saveValue'),$('erase'),$('dismiss')]
+ }
  if(activeDialog)return Array.from(D.querySelectorAll('button:not(:disabled)'));
  if(!scanGroup&&mode==='two'&&tool==='edit'&&find()){
   const dirs=['up','right','down','left'],i=dirs.indexOf(editDir);
@@ -701,7 +790,7 @@ function scanItems(){
  }
  if(!scanGroup&&mode==='two'&&glideEnabled){
   let list=tool==='plot'?['glideStart','tabs','action','toolsBody']:tool==='edit'?['next','glideStart','toolsBody','action','tabs']:tool==='ruler'&&!turn?['next','action','glideStart','toolsBody','tabs']:['toolsBody','action','tabs'];
-  return [...list,'history','session','activity'].map($).filter(el=>el&&!el.disabled)
+  return [...list,'answer','history','session','activity'].map($).filter(el=>el&&!el.disabled)
  }
  if(!scanGroup)return groups().map(([i])=>$(i));
  return [...$(scanGroup).querySelectorAll('button:not(:disabled)'),$(scanGroup)]
@@ -721,7 +810,7 @@ function updateScan(){
  if(scanName&&list.some(el=>el.id===scanName))scanPos=list.findIndex(el=>el.id===scanName);
  scanPos=(scanPos+list.length)%list.length;
  const el=list[scanPos];scanName=el.id;el.classList.add('scanning');
- let txt=el.id===scanGroup?'Back to groups':el.tagName==='BUTTON'?(el.getAttribute('aria-label')||el.textContent):groups().find(([i])=>el.id===i)?.[1];
+ let txt=el.id===scanGroup?'Back to groups':el.tagName==='BUTTON'?(el.getAttribute('aria-label')||el.textContent):el.getAttribute('aria-label')||groups().find(([i])=>el.id===i)?.[1];
  $('scanbar').innerHTML=(mode==='two'?'<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Select</span>':'<span><kbd>Space</kbd> Select</span>')+`<b> ${txt} </b><span class="compact">Esc for keyboard</span>`;
  el.scrollIntoView({block:'nearest',inline:'nearest'});
  if(mode==='one'&&!document.hidden)scanTimer=setTimeout(()=>scanNext(1),prefs.speed)
@@ -785,6 +874,11 @@ document.addEventListener('keydown',e=>{
  }
  if(justPlaced&&!['Shift','Control','Alt','Meta'].includes(key)){justPlaced=false;resetScanner()}
  if(!activeDialog&&!mod&&k==='e'&&tool==='edit'&&find()){e.preventDefault();if(!e.repeat)movePoint();return}
+ if(!activeDialog&&!mod&&manualTable&&k==='t'){e.preventDefault();if(!e.repeat)route('answer');return}
+ if(activeDialog==='answer'&&mode==='keyboard'&&!mod){
+  const action=/^\d$/.test(key)?'digit'+key:({'.':'decimal',',':'decimal','-':'sign',Backspace:'erase'})[key];
+  if(action){e.preventDefault();if(!e.repeat)enterValue(action);$('saveValue').focus({preventScroll:true});return}
+ }
  if(mode!=='keyboard'&&!mod&&(key===' '||key==='Enter'||key==='Backspace')){
   e.preventDefault();
   if(key==='Backspace')scanNext(-1);
@@ -822,6 +916,7 @@ document.addEventListener('keydown',e=>{
 resetDraft();render();persist();setMode(inputMode);
 
 ;(function boot(){
+ if(assessment){$('lesson').remove();return}
  function diagram(q,s,n){
  const v=s===3?q:goals[n],X=x=>56+x*87,Y=y=>435-78*y,ink='#1b2b48',blue='#2555df',orange='#b74904',green='#00785b',end=s===3;
  let out=`<defs><pattern id="tinygrid" x="56" y="45" width="8.7" height="7.8" patternUnits="userSpaceOnUse"><path d="M0 7.8V0H8.7" fill="none" stroke="#cdddef" stroke-width="1.3"/></pattern></defs><rect x="56" y="45" width="522" height="390" fill="url(#tinygrid)"/>`;

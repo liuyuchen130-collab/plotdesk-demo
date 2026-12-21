@@ -3,6 +3,17 @@
 .brand:focus-visible,.source:focus-visible{outline:3px solid #a63a00;outline-offset:3px}
 .source{font-size:.9rem;letter-spacing:0;font-weight:600;color:#2047c4;margin-left:.4rem;white-space:nowrap;text-underline-offset:2px}
 #missing{font-weight:750;background:#e9f1ff;color:#173db4}
+.assessment #activity{background:#e4efff;color:#173da8;border-radius:9px;padding-inline:9px}
+.assessment #missing{padding:0}
+.assessment .ref:has(#answer) tr:first-child td:last-child{width:20%}
+#answer{width:100%;min-height:36px;height:100%;padding:3px;font-size:inherit;border-radius:5px;background:#244ed2;color:white;word-break:break-all;scroll-margin-top:105px}
+#answer.scanning,#answer:focus-visible{outline-offset:-5px!important;box-shadow:inset 0 0 0 3px #492a07!important}
+#answerDraft{display:block;background:#edf3ff;color:#163887;text-align:right;border-radius:10px;font-size:1.8rem;font-weight:650;padding:10px 16px;font-variant-numeric:tabular-nums}
+#numberPad,.digitRow{display:grid;gap:9px}
+#numberPad{margin:15px 0}
+.digitRow{grid-template-columns:repeat(4,minmax(0,1fr))}
+.digitRow button{font-size:1.22rem;min-height:48px}
+#entryNote:not(:empty){margin:0 0 12px;color:#913100}
 .review-note{border-top:1px solid #d9e3f0;padding-top:16px;margin-top:18px}
 .review-note pre{background:#eff4fd;white-space:pre-wrap;word-break:break-word;padding:14px;border-radius:10px;margin-block:12px;font:inherit;line-height:1.5;font-size:15px}
 .review-note #copied{padding-top:10px}

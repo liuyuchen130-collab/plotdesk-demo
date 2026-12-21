@@ -6,8 +6,8 @@
 <title>Maths practice · Plotdesk &amp; Mathdesk</title>
 <meta name="description" content="Draw graphs in Plotdesk and write fractions in Mathdesk. Use a keyboard, touch, one switch or two switches.">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="home.css?v=2">
-<script defer src="home.js?v=2"></script>
+<link rel="stylesheet" href="home.css?v=3">
+<script defer src="home.js?v=3"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -28,6 +28,10 @@
  </div>
  <div class="layout">
   <section class="exercise" aria-label="Exercise">
+   <div id="conditions" role="group" aria-label="Graph mode">
+    <button data-condition="practice" aria-pressed="true">Practice</button>
+    <button data-condition="assessment" aria-pressed="false">Assessment</button>
+   </div>
    <div class="tabs" role="group" aria-label="Choose an exercise">
     <button data-task="warm" aria-pressed="true">Warm-up</button>
     <button data-task="blank" aria-pressed="false">Blank graph</button>
@@ -69,6 +73,7 @@
     <a data-mode="one" href="graph.html?task=warm&amp;mode=one"><span class="icon"><svg aria-hidden="true"><use href="#one"/></svg></span><span><b>One switch</b><small>Wait for the highlight, then press Space to select.</small></span></a>
    </div>
    <a class="practice" href="graph.html?task=practice&amp;mode=two">Try the guided two-switch lesson</a>
+   <p id="limits" hidden>Assessment hides cursor coordinates and hints. Enter your own table value. This demo has no exam approval.</p>
   </section>
  </div>
  <footer>Work stays in this browser. Choose Finish to save a copy. On this page, Space moves the highlight and Enter selects.</footer>
@@ -79,9 +84,9 @@
  <div id="graphChecklist">
  <ol>
   <li>Place one point a small square too high. Choose <strong>Edit</strong> or press <strong>E</strong>, nudge it down and save. With two switches, Space immediately after plotting opens Edit.</li>
-  <li>Try <strong>Undo</strong> and <strong>Redo</strong>. Check the coordinates.</li>
+  <li>Try <strong>Undo</strong> and <strong>Redo</strong>. In Assessment, check that moving a point leaves your table entry unchanged and the cursor shows no coordinates.</li>
   <li>Use <strong>Curve</strong> to bend one section. For the practice question, use <strong>Ruler</strong> to set a pivot and draw your tangent.</li>
-  <li>Choose <strong>Finish</strong> to review the graph. Copy the notes, add what was difficult and share them with your team yourself.</li>
+  <li>Choose <strong>Finish</strong> to review the graph. In Practice you can also copy your test notes.</li>
  </ol>
  <p>Each launch mode and exercise has its own saved graph. Open the exercise name to restart. To test just one switch, use the One switch link directly.</p>
  </div>
