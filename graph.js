@@ -36,6 +36,8 @@ const modes={keyboard:'Keyboard & mouse',two:'2 switches',one:'1 switch'};
 // Only the coordinate domain differs between exercises. Keep it consistent across
 // keyboard nudges, pointer hits, scanning, zoom, undo, and printed graphs.
 const args=new URLSearchParams(location.search);
+const bridge=args.get('book')==='1'&&parent!==window?parent.paperBridge:null;
+if(bridge)window.addEventListener('keydown',bridge.key,true);
 // Assessment is fixed for a launch. The paper and the blank grid support both modes.
 const assessment=args.get('assessment')==='1';
 const exam=args.get('task')==='paper', guided=!assessment&&!exam&&args.get('task')==='practice';
@@ -52,14 +54,23 @@ let glide=null, glideTimer=0, glideEnabled=true;
 let prefs={read:true,contrast:false,repeat:false,speed:1600},mode='keyboard',scanTimer,scanPos=0,scanGroup='',scanName='',toastTimer,liveTimer;
 let saved=true;
 try{
- const loaded=JSON.parse(localStorage.getItem(STORE));
+ const loaded=bridge?bridge.data:JSON.parse(localStorage.getItem(STORE));
  if(loaded&&loaded.G&&Array.isArray(loaded.G.points)&&loaded.G.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))){
    G=loaded.G;cur=loaded.cur||cur;past=loaded.past||[];future=loaded.future||[];
    Object.assign(prefs,loaded.prefs);
  }
 }catch(e){saved=false}
+if(bridge){
+ prefs.speed=bridge.pref.interval;prefs.contrast=bridge.pref.contrast;prefs.repeat=bridge.pref.guard;
+ if(!bridge.example)document.querySelector('.question').hidden=true;
+}
 if(assessment)Object.defineProperty(prefs,'read',{value:false,writable:false,configurable:false});
 function persist(){
+ if(bridge){
+  const img=G.points.length||G.line?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1068" height="650"><rect width="100%" height="100%" fill="white"/>'+graph(1068,650,true)+'</svg>'):'';
+  bridge.update({G,cur:onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs},img);
+  $('save').textContent='In your booklet';return
+ }
  try{localStorage.setItem(STORE,JSON.stringify({G,cur:onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs}));saved=true}
  catch(e){saved=false}
  const msg=saved?'Saved locally':'Session only';
@@ -410,7 +421,8 @@ function render(rebuild=false){
  $('inputs').innerHTML=ic(mode)+`<span>${mode==='two'?(glideEnabled?'2 switches · Glide':'2 switches · Step'):modes[mode]}</span>`+ic('chev',16);
  $('inputs').setAttribute('aria-label','Input settings, '+modes[mode]);
  $('guide').innerHTML=ic('help')+'<span>Guide</span>';
- $('finish').textContent='Finish';
+ $('finish').textContent=bridge?'Keep & return':'Finish';
+ if(bridge){$('activity').textContent='Paper';$('activity').setAttribute('aria-label','Return to paper')}
  if(manualTable){
   const value=tableValue();
   $('answer').textContent=value||'?';
@@ -431,7 +443,7 @@ function render(rebuild=false){
 }
 const mathsButton=document.createElement('button');
 mathsButton.id='writeMaths';mathsButton.textContent='Write maths';
-if(!assessment)$('activity').after(mathsButton);
+if(!assessment&&!bridge)$('activity').after(mathsButton);
 function openDemo(id){
  if(hasDraft()){pending=id;return showDialog('pending')}
  if(assessment)return showDialog('leave');
@@ -442,6 +454,7 @@ function openDemo(id){
  location.href='mathdesk/index.html?'+params;
 }
 $('backHome').addEventListener('click',e=>{
+ if(bridge){e.preventDefault();if(glide)stopGlide();route('finish');return}
  if(assessment){e.preventDefault();if(glide)stopGlide();route('goHome');return}
  if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&hasDraft()){e.preventDefault();openDemo('goHome')}
 });
@@ -449,6 +462,10 @@ function route(id){
  if(justPlaced){justPlaced=false;resetScanner()}
  if(id==="glideStart")return startGlide();
  if(activeDialog)return dialogAction(id);
+ if(bridge&&['finish','activity','goHome'].includes(id)){
+  if(hasDraft()){pending='finish';return showDialog('pending')}
+  persist();bridge.close();return
+ }
  if(id==='goMaths'||id==='writeMaths'||id==='goHome')return openDemo(id);
  if(['up','down','left','right'].includes(id))return nudge(id);
  if(Object.keys(tools).includes(id)){
@@ -583,6 +600,10 @@ function showDialog(type){
    <h3>Complete the table</h3><p>Find the missing value of <i>y</i> yourself. When you place one point at <i>x</i> = 5, its height appears in the last cell. Edit that point to change the entry.</p>
    <h3>Draw the curve</h3><p>Plot the six positions from <i>x</i> = 0 through 5. Select Curve to shape each section. The original paper continues with a separate line problem on page 13.</p>`+
    html.slice(html.indexOf('<h3>1.')).replace('Plot the eight points in the table.','').replace(/<h3>3\. Draw the tangent[\s\S]*?<h3>4\. Finish/,'<h3>3. Finish')
+ }
+ if(type==='guide'&&bridge){
+  title='Graph controls';
+  html='<p class="lead">Move with arrows or WASD. Space places a point. Edit moves a point. Curve bends each section. Ruler places a straight line. Choose Keep &amp; return to add the graph to your answer.</p>'+end;
  }
  if(type==='pending'){
   title='Keep your change?';

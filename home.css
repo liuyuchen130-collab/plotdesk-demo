@@ -1,5 +1,11 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#paperDesk{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#edf9f5;color:#075c4d;border:1px solid #9bd5c9;border-radius:14px;padding:13px 20px;text-decoration:none;margin:-5px 0 20px}
+#paperDesk:hover{background:#daf5ea}
+#paperDesk b{font-size:1.18rem}
+#paperDesk small{display:block;margin-top:3px;font-size:.95rem}
+#paperDesk strong{white-space:nowrap}
+@media(max-width:660px){#paperDesk{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 14px}}
 :root{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#172a4c;background:#f3f6fc;--accent:#254fd8;--sub:#435777;--edge:#d5dfef}
 body,h1,h2,p{margin:0}
 a{color:var(--accent);text-underline-offset:3px}

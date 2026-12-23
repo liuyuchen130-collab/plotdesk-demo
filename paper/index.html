@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paperdesk · Maths practice</title>
+<link rel="icon" href="../mark.svg">
+<link rel="stylesheet" href="book.css?v=1">
+</head>
+<body>
+<header><nav id="top" class="wrap" data-band="Paper and settings">
+ <button data-act="papers" class="brand"><img src="../mark.svg" alt="">Paperdesk</button>
+ <span id="saved" role="status"></span>
+ <button data-act="papers">Papers</button>
+ <button data-act="access" id="access">Controls</button>
+ <button data-act="review" class="primary">Finish</button>
+</nav></header>
+<main class="wrap" id="main">
+ <div id="scan" hidden></div>
+ <section id="question" class="card"></section>
+ <div id="work">
+  <section class="card desk">
+   <div id="deskTitle"></div>
+   <div id="surface"></div>
+   <div id="deskActions" data-band="Page controls"></div>
+  </section>
+  <aside class="card"><div id="tools"></div><div id="rail"></div></aside>
+ </div>
+ <section class="card" id="answer"></section>
+ <footer>Local demo · Save a copy before leaving a shared device. Assessment settings are for testing only.</footer>
+</main>
+<div id="message" hidden role="status"></div>
+<dialog id="pop" aria-labelledby="popupTitle"></dialog>
+<input id="file" hidden type="file" accept=".pdf,application/pdf">
+<div id="full" hidden><div id="context"></div><iframe id="frame" title="Answer editor"></iframe></div>
+<section id="printout" hidden></section>
+<script src="book.js?v=1"></script>
+<script src="calc.js?v=1"></script>
+<script src="draw.js?v=1"></script>
+<script src="access.js?v=1"></script>
+<script>start()</script>
+</body></html>

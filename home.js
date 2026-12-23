@@ -104,7 +104,7 @@ const oneLink=document.querySelector('[data-mode="one"]')
 function automatic(target){
  clearTimeout(timer)
  if(!auto||document.hidden)return
- const stops=[oneLink,...choices()]
+ const stops=[oneLink,byId('paperDesk'),...choices()]
  const selected=target||stops[(stops.indexOf(document.activeElement)+1)%stops.length]
  selected.focus()
  timer=setTimeout(()=>automatic(),1800)
@@ -116,6 +116,7 @@ function stopAuto(){
 }
 const footerText=document.querySelector('footer').textContent
 if(auto){
+ byId('paperDesk').href='paper/index.html?mode=one'
  document.body.classList.add('auto')
  document.querySelector('footer').textContent='One switch is on. Press Space to choose the highlighted activity, exercise or One switch link. Esc stops scanning.'
  automatic(oneLink)
@@ -129,7 +130,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='Enter'){
    e.preventDefault();if(e.repeat)return
    const target=document.activeElement
-   if(target===oneLink)oneLink.click()
+   if(target===oneLink||target===byId('paperDesk'))target.click()
    else{if(target.matches('[data-desk],[data-task],[data-page],[data-condition]'))target.click();automatic(oneLink)}
   }
   return
@@ -138,9 +139,12 @@ document.addEventListener('keydown',e=>{
  if(e.key===' '&&(stepped||document.activeElement===document.body)){
   e.preventDefault();if(e.repeat)return
   stepped=true
-  const stops=[...choices(),...modes.filter(a=>!a.hidden)]
+  const stops=[...choices(),byId('paperDesk'),...modes.filter(a=>!a.hidden)]
   if(!practice.hidden)stops.push(practice)
   stops[(stops.indexOf(document.activeElement)+1)%stops.length].focus()
+ }
+ if(e.key==='Enter'&&stepped&&document.activeElement===byId('paperDesk')){
+  e.preventDefault();if(!e.repeat)location.href='paper/index.html?mode=two';return
  }
  if(e.key==='Enter'&&document.activeElement===document.body){
   e.preventDefault();if(!e.repeat)defaultLink().click()

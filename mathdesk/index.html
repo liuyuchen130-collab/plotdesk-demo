@@ -448,14 +448,18 @@ const matrix=(r,c,vector=false)=>({t:'matrix',r,c,vector,a:Array.from({length:r*
 const example=(n='5x')=>[fraction('9(x+2)','4'),'+',fraction(n,'6'),'−',fraction('3x−5','12')]
 const pageNames={practice:'Copy practice',blank:'Blank page',writing:'Write fractions',powers:'Powers & roots',matrix:'Matrices'}
 const query=new URLSearchParams(location.search)
+const bridge=query.get('book')==='1'&&parent!==window?parent.paperBridge:null
+if(bridge)window.addEventListener('keydown',bridge.key,true)
 const validPage=p=>Object.hasOwn(pageNames,p)
 const key='mathdesk:v1:'
 let available=true
 function read(id){
+ if(bridge)return id==='page:blank'?bridge.data:id==='settings'?bridge.pref:null
  try{return JSON.parse(localStorage.getItem(key+id))}
  catch{available=false;return null}
 }
 function save(id,val){
+ if(bridge){if(id==='page:blank')bridge.update(val);return}
  try{localStorage.setItem(key+id,JSON.stringify(val));if(id.startsWith('page:'))available=true}
  catch{available=false}
 }
@@ -944,7 +948,7 @@ function initChrome(){
 }
 function draw(){
  const lastActive=document.activeElement?.id
- if(document.body.dataset.site){
+ if(document.body.dataset.site&&!bridge){
   $('mathHome').href='../index.html?demo=maths&page='+page+(mode==='one'?'&scan=one':'')
   $('drawGraph').hidden=false
  }
@@ -952,6 +956,11 @@ function draw(){
  document.body.classList.toggle('switch',mode!=='keyboard')
  document.body.classList.toggle('shortScan',mode==='two')
  setHTML('pages',pageNames[page]+icon('chev'))
+ if(bridge){
+  $('pages').textContent='Paper'
+  $('mathHome').removeAttribute('href')
+  $('finish').textContent='Keep & return'
+ }
  setHTML('modes',icon(mode)+`<span>${modeNames[mode]}</span>`+icon('chev','down'))
  $('modes').setAttribute('aria-label','Input settings, '+modeNames[mode])
  $('zoom').textContent=prefs.zoom+'%'
@@ -976,7 +985,7 @@ function draw(){
  }else{
   setHTML('lineTools',btn('copy',icon('copy')+'Copy line <kbd>Enter</kbd>','primary')+btn('edit',icon('edit')+'Edit <kbd>E</kbd>','soft')+btn('add',icon('add')+'New line')+btn('copyTo','Copy to…')+btn('remove',icon('trash'),'danger plain square','Delete line'))
  }
- setHTML('saved',icon(available?'saved':'help')+(available?'Saved on this device':'Session only · download to keep'))
+ setHTML('saved',icon(available?'saved':'help')+(bridge?'In your booklet':available?'Saved on this device':'Session only · download to keep'))
  $('hint').textContent=picker?'Back keeps your previous selection':editing()?(hasSel()?'Typing replaces the selection':mode==='two'?'Arrows also move the cursor':'Esc cancels · Shift + Enter adds a line'):S.lines.length>1?'↑ ↓ change lines':'Select a part to edit'
  const nextLabel=fieldMove()?.title
  setHTML('next',icon('next')+(nextLabel&&nextLabel!==exitLabel()?nextLabel:'Next box'))
@@ -996,6 +1005,7 @@ function option(id,ico,title,desc,active=false){
  return btn(id,icon(ico)+`<span>${title}<small>${desc}</small></span>`,'wideOption',title,active?'aria-pressed="true"':'')
 }
 function show(id){
+ if(bridge&&(id==='pages'||id==='finish')){storeState();bridge.close();return}
  if(!D.open)returnTo=document.activeElement
  if(id!==modal&&(id==='matrix'||id==='resize')){
   matrixEdit=id==='resize'?matrixPath():null
@@ -1429,14 +1439,15 @@ function workspace(){
   past.length&&shortcut('undo','Undo'),future.length&&shortcut('redo','Redo'),
   prefs.zoom<175&&shortcut('larger','Zoom in','add'),prefs.zoom>75&&shortcut('smaller','Zoom out','minus'),shortcut('zoom','Reset zoom','select')
  ],'undo')
- return submenu('workspace','Workspace',[shortcut('pages','Pages','blank'),shortcut('finish','Finish','done'),history,shortcut('modes','Input settings','two'),shortcut('help','Guide')],'two','Pages, save, zoom, settings')
+ const leave=bridge?[shortcut('finish','Keep & return','done')]:[shortcut('pages','Pages','blank'),shortcut('finish','Finish','done')]
+ return submenu('workspace','Workspace',[...leave,history,shortcut('modes','Input settings','two'),shortcut('help','Guide')],'two',bridge?'Return, zoom, settings':'Pages, save, zoom, settings')
 }
 function lineChoices(){
  const free=$('free')&&!$('coach').hidden
  const add=shortcut('add','New line')
  const more=submenu('more','More',[free&&add,workspace(),past.length&&shortcut('undo','Undo'),shortcut('remove','Delete line','trash')],'more','Save, settings, undo and delete')
  return [shortcut('copy','Copy line','copy','Directly below this line'),shortcut('edit','Edit','edit','Choose a part to change'),free?shortcut('free','Blank page','blank'):add,
-  ...(S.lines.length>1?[lineMenu(),lineMenu(true)]:[]),more]
+  ...(bridge?[shortcut('finish','Keep & return','done')]:[]),...(S.lines.length>1?[lineMenu(),lineMenu(true)]:[]),more]
 }
 function keyRows(){
  const keys=[...$('keypad').querySelectorAll('button')].map(el=>({
@@ -1484,7 +1495,7 @@ function recentLetters(){
   }
  }
  visit(S.lines)
- return [...new Set([...result,'y','.'])].slice(0,2)
+ return [...new Set([...(bridge?.pref.fav||''),...result,'y','.'])].slice(0,2)
 }
 function alphabet(upper=false){
  const letters=upper?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz'
