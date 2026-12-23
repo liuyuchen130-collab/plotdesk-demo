@@ -119,7 +119,7 @@ body.switch main.wide{min-height:684px}
 #magnify{display:flex;overflow:auto;font-size:2.15rem;min-height:46px;max-height:107px;align-items:safe center;padding:2px}
 #selection{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
 #selection button{font-size:.93rem;min-height:44px;padding:7px 10px}
-#lineTools{gap:10px;padding:15px var(--pad);border-top:1px solid var(--edge);background:white}
+#lineTools{gap:10px;padding:15px var(--pad);border-top:1px solid var(--edge);background:white;flex-wrap:wrap}
 #lineTools button{min-height:50px}
 #lineTools .danger{margin-left:auto}
 #lineTools .primary{flex:1;max-width:45%}
@@ -149,6 +149,8 @@ body.switch main.wide{min-height:684px}
 #move{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;padding-top:3px}
 #move button{min-height:48px;padding-inline:8px}
 #move .icon{width:23px;height:23px}
+#move #next{font-size:.94rem}
+#move #next .icon{flex-shrink:0}
 #scan{font-size:1rem;display:flex;gap:16px;align-items:center;justify-content:center;background:#172c50;color:white;padding:9px 14px;border-radius:12px;position:sticky;top:2px;z-index:5}
 #scan kbd{margin-right:4px}
 #switchHelp{display:flex;gap:16px}
@@ -180,7 +182,15 @@ button.quick{justify-content:flex-start;padding:6px 18px;gap:16px;border:1px sol
 .shortScan #scanLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}
 .shortScan .node.partTarget{outline-offset:1px}
 .shortScan #shortList .scanTarget{border-radius:14px}
-#shortList.entryPad{grid-template-rows:repeat(3,minmax(58px,1fr)) minmax(62px,.7fr) 48px;gap:16px;align-content:stretch}
+#shortList.entryPad{grid-template-rows:repeat(3,minmax(56px,1fr)) minmax(48px,.78fr) repeat(2,minmax(56px,.9fr)) 44px;gap:12px;align-content:stretch}
+#shortList #band5{grid-template-columns:minmax(78px,1.4fr) repeat(4,1fr)}
+#shortList #band6{grid-template-columns:repeat(4,1fr)}
+#shortList #band6:has(:nth-child(5)){grid-template-columns:repeat(4,1fr) minmax(98px,2.4fr)}
+#shortList #band5 button:first-child,#shortList #band6 button:nth-child(5){font-size:.95rem;color:var(--deep);line-height:1.15}
+#band6 .padKey{font-size:1.45rem}
+#paper .row.lineTarget{background:#fff2cf;box-shadow:inset 0 0 0 3px #bb5300}
+#paper .row.placeBefore{box-shadow:inset 0 4px #bb5300}
+#paper .row.placeAfter{box-shadow:inset 0 -4px #bb5300}
 .keyBand,.padActions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;min-width:0}
 .keyBand{padding:5px}
 .keyBand .padKey{min-width:0;min-height:0;font-size:clamp(1.5rem,3.6vh,2.1rem);padding:0;border-color:#bfcee6;color:#152f5d;background:#f9fbff;box-shadow:0 3px 0 #dce4f2}
@@ -268,7 +278,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  .shortScan #sheet{min-height:0}
  .shortScan #paper{height:clamp(140px,24dvh,250px);padding-block:4px 26px}
  .shortScan #shortList{grid-auto-rows:minmax(51px,auto);gap:11px}
- .shortScan #shortList.entryPad{grid-template-rows:repeat(3,64px) 54px 45px;gap:12px}
+ .shortScan #shortList.entryPad{grid-template-rows:repeat(3,60px) 50px 58px 58px 44px;gap:10px}
  button.quick{padding:5px 10px;gap:10px}
  .choiceIcon{width:33px;height:33px;border-radius:9px}
  .choiceIcon svg{width:20px;height:20px}
@@ -326,6 +336,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  #forms .icon{height:22px}
  #forms small{font-size:.72rem}
  #move button{min-height:43px;font-size:.93rem}
+ #move #next .icon{display:none}
  #move{gap:7px}
  #editor{padding-block:5px;gap:7px}
  #selection{gap:4px;max-width:51%}
@@ -343,7 +354,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  .shortScan #shortcuts{padding:10px 12px 13px;border-radius:15px;gap:8px}
  .shortScan #position{font-size:.84rem}
  .shortScan #shortList{grid-auto-rows:minmax(46px,auto)}
- .shortScan #shortList.entryPad{grid-template-rows:repeat(3,55px) 49px 41px;gap:10px}
+ .shortScan #shortList.entryPad{grid-template-rows:repeat(3,53px) 46px 52px 52px 41px;gap:8px}
  .keyBand{gap:5px;padding:4px}
  .padActions{gap:11px}
  .padActions .padNav,.padHint .padBack{font-size:.91rem;gap:5px;padding:5px}
@@ -406,7 +417,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
     <section id="keyboard" class="card" aria-labelledby="kbtitle">
       <div class="keytop"><h2 id="kbtitle">Maths keyboard</h2><button id="backspace" aria-label="Backspace"></button></div>
       <div id="tabs" aria-label="Keyboard layouts" role="group">
-        <button id="numbers">Numbers</button><button id="letters">Letters</button><button id="symbols">Symbols</button>
+        <button id="numbers">Basics</button><button id="letters">Letters</button><button id="symbols">Symbols</button>
       </div>
       <div id="keypad"></div>
       <div id="forms" class="keyrow" aria-label="Maths structures"></div>
@@ -532,11 +543,12 @@ function enterEdit(target=false){
  else if(target&&line().some(x=>typeof x==='object'))locate([line().findIndex(x=>typeof x==='object'),0],null,true)
  else locate([])
 }
-function duplicate(){
+function duplicate(destination=S.line+1){
  if(S.lines.length>=100)return tell('This page has 100 lines. Download a copy before starting again.')
+ if(!Number.isInteger(destination)||destination<0||destination>S.lines.length)return
  change(()=>{
   const copy=cp(line())
-  S.lines.splice(S.line+1,0,copy);selectLine(S.line+1);enterEdit(true)
+  S.lines.splice(destination,0,copy);selectLine(destination);enterEdit(true)
  })
  say('Copied to line '+(S.line+1)+'. '+label()+(hasSel()?' selected.':''))
 }
@@ -585,6 +597,18 @@ function type(input){
  const symbols=[...input.replaceAll('-','−').replaceAll('*','×').replaceAll(' ','\u2009')]
  if(at().length+symbols.length>400)return tell('Use a new line for more working.')
  change(()=>replaceSelection(symbols))
+}
+// Insert a written exponent only. A missing base stays editable.
+function square(){
+ enterEdit()
+ const a=at(),i=start()
+ const needsBase=hasSel()||!i||/^[+−×÷=<>≤≥≠±(,]$/.test(a[i-1])
+ if(needsBase&&S.path.length>=20)return tell('This expression has 10 nested boxes.')
+ change(()=>{
+  const base=a.slice(i,end())
+  replaceSelection([needsBase?newPart('power',base,['2']):newPart('power',['2'])])
+  if(needsBase&&!base.length)locate([...S.path,i,0],0)
+ })
 }
 function put(t,object=null,wrap=false){
  enterEdit()
@@ -686,7 +710,7 @@ function vertical(d){
   if(to>=0&&to<o.a.length){locate([...S.path.slice(0,-1),to],null,true);draw();return}
  }
  const n=S.line+d
- if(n<0||n>=S.lines.length)return
+ if(n<0||n>=S.lines.length){tell(d<0?'First line':'Last line');resetScan();return}
  selectLine(n);storeState();draw()
 }
 function matrixPath(){
@@ -948,12 +972,14 @@ function draw(){
   const picking=mode!=='keyboard'&&line().length
   const partButtons=btn('parts','Pick part','soft')+(S.path.length&&at().length>1?btn('symbolsInPart','Pick symbol'):'')
   setHTML('selection',(picking?partButtons:btn('select',icon('select')+'Select','', 'Select this part'))+(mat?btn('resize','Resize'):''))
-  setHTML('lineTools',btn('done',icon('done')+'Done <kbd>Enter</kbd>','primary')+btn('exitBox',S.path.length?'Out of box':'Line end')+btn('cancel','Cancel','plain'))
+  setHTML('lineTools',btn('done',icon('done')+'Done <kbd>Enter</kbd>','primary')+btn('exitBox',exitLabel())+btn('cancel','Cancel','plain'))
  }else{
-  setHTML('lineTools',btn('copy',icon('copy')+'Copy line <kbd>Enter</kbd>','primary')+btn('edit',icon('edit')+'Edit <kbd>E</kbd>','soft')+btn('add',icon('add')+'New line')+btn('remove',icon('trash'),'danger plain square','Delete line'))
+  setHTML('lineTools',btn('copy',icon('copy')+'Copy line <kbd>Enter</kbd>','primary')+btn('edit',icon('edit')+'Edit <kbd>E</kbd>','soft')+btn('add',icon('add')+'New line')+btn('copyTo','Copy to…')+btn('remove',icon('trash'),'danger plain square','Delete line'))
  }
  setHTML('saved',icon(available?'saved':'help')+(available?'Saved on this device':'Session only · download to keep'))
- $('hint').textContent=picker?'Back keeps your previous selection':editing()?(hasSel()?'Typing replaces the selection':mode==='two'?'More opens editing tools':'Esc cancels · Shift + Enter adds a line'):mode!=='keyboard'?'Edit lets you pick a part':'Select a part to edit'
+ $('hint').textContent=picker?'Back keeps your previous selection':editing()?(hasSel()?'Typing replaces the selection':mode==='two'?'Arrows also move the cursor':'Esc cancels · Shift + Enter adds a line'):S.lines.length>1?'↑ ↓ change lines':'Select a part to edit'
+ const nextLabel=fieldMove()?.title
+ setHTML('next',icon('next')+(nextLabel&&nextLabel!==exitLabel()?nextLabel:'Next box'))
  paintKeys()
  const f=paper.querySelector('.focused')
  keepVisible(paper,f?.querySelector('.caret,.pick')||f||paper.querySelector('.here .math'))
@@ -1002,6 +1028,12 @@ function show(id){
   const setting=(n,key,val)=>`<div class="setting">${n}<div class="stepper">${btn(key+'less',icon('minus'),'','Fewer '+n,' '+(val<=1?'disabled':''))}<b id="${key}Size" aria-live="polite">${val}</b>${btn(key+'more',icon('add'),'','More '+n,' '+(val>=6?'disabled':''))}</div></div>`
   content=`<p>${matrixEdit?'Populated cells are protected.':'Use Next box to move across each row.'}</p>${setting('Rows','row',rows)}${setting('Columns','col',cols)}
    <p id="matrixInfo" role="alert"></p><div class="pair">${btn('matrixOK',(matrixEdit?'Resize to ':'Insert ')+rows+' × '+cols,'primary')}${btn('dismiss','Cancel')}</div>`
+ }else if(id==='copyTo'){
+  title='Copy line '+(S.line+1)+' to…'
+  content='<p>Insert an independent copy. Other lines move down.</p>'+
+   option('insert0','copy','Before line 1','Top of the page')+
+   S.lines.map((a,i)=>option('insert'+(i+1),'copy','After line '+(i+1),esc(plain(a).slice(0,50)||'Empty'))).join('')+
+   '<div class="pair">'+btn('dismiss','Cancel')+'</div>'
  }else if(id==='retry'||id==='remove'){
   title=id==='retry'?'Reset this page?':'Delete line '+(S.line+1)+'?'
   content=`<p>${id==='retry'?'Only '+pageNames[page]+' will return to its starting point.':'All other lines will stay in place.'} You can undo this change.</p><div class="pair">${btn('dismiss','Cancel')}${btn('confirm',id==='retry'?'Reset page':'Delete line','danger')}</div>`
@@ -1010,9 +1042,10 @@ function show(id){
   content=`<p>Open the page name in the top bar to switch between practice and your own blank page.</p>
   <h3>Copy and correct</h3><p>Choose Copy line or press Enter on a finished line. The new copy is independent. Tap a numerator, exponent or matrix cell once to select it. Type to replace it or use the left and right keys to move inside. Press Enter to keep the change or Esc to cancel.</p>
   <h3>Write a new line</h3><p>Shift + Enter adds a blank line. Use E on a finished line to edit. When editing, e types the letter e. Ctrl + D duplicates the line. Ctrl + Z undoes, Ctrl + Y redoes. Equals signs line up automatically.</p>
-  <h3>Build an expression</h3><p>Use / after a number to turn it into the top of a fraction. Use ^ for a power, _ for a subscript or the on-screen keys. Next box moves to the denominator or next cell, then outside. Out of box exits immediately. Look in Symbols for sets and vectors.</p>
+  <h3>Build an expression</h3><p>Use / after a number to turn it into the top of a fraction. Use ^ for a power, _ for a subscript or the on-screen keys. Go to denominator moves below the bar. Leave fraction takes you outside it. Look in Symbols for sets and vectors.</p>
   <h3>Use switches</h3><p>With two switches, Space moves through the visible choices and Enter picks one. The counter shows when the list will loop. Choose More for extra tools and Back to return. With one switch, press Space when the highlight reaches your choice. To leave a group, choose its outline after the last key. Esc returns to the keyboard.</p>
-  <h3>Type with two switches</h3><p>Choose a row, then a key. Keep typing in the same part for as many characters as you need. Choose Go to denominator to move below a fraction bar. Leave fraction returns you to the line. More contains extra keys and editing tools.</p>
+  <h3>Type with two switches</h3><p>Choose a row, then a key. Keep typing in the same part until you choose to move. The Letters row includes two shortcuts from your working. Choose Letters, then ABC for one capital. The □² key writes a square.</p>
+  <h3>Move and copy</h3><p>Choose the arrow row or use physical arrow keys. Left and right move the cursor. Up and down move between fraction boxes or lines. With two switches, open Choose line after Done. Space highlights a line and Enter selects it. Copy to… inserts a copy at the orange mark. Your other lines are preserved.</p>
   <h3>Choose what to change</h3><p>Choose Edit on a finished line or Pick part while editing. Follow the orange highlight across the maths. In a long expression you can pick a fraction, then choose its numerator or denominator. Pick symbol lets you replace a single character. Back leaves the maths unchanged.</p>
   <div class="pair">${btn('dismiss','Got it','primary')}</div>`
  }else if(id==='finish'){
@@ -1098,6 +1131,7 @@ function resumeWriting(){
  }catch{}
 }
 function dialogAction(id){
+ if(modal==='copyTo'&&/^insert\d+$/.test(id)){close();duplicate(+id.slice(6));return}
  if(id==='toGraph'||id==='toHome')return changeDemo(id)
  if(id==='closeDialog'||id==='dismiss')return close()
  if(id.startsWith('pg')){close();openPage(id.slice(2));return}
@@ -1128,7 +1162,7 @@ function action(id){
  if(id==='drawGraph')return changeDemo(id)
  if(mode==='two'&&/^quick\d+$/.test(id))return shortChoose(+id.slice(5))
  if(mode==='two'&&id==='pad-back')return shortBack()
- if(mode==='two'&&id.startsWith('pad-key'))return action(id.slice(4))
+ if(mode==='two'&&/^pad-\d-\d$/.test(id))return tapPad(...id.split('-').slice(1).map(Number))
  if(mode==='two'&&/^nav[34]$/.test(id)){
   if(shortStack.at(-1).insideRow)shortStack.pop()
   return shortChoose(+id.slice(3))
@@ -1145,6 +1179,7 @@ function action(id){
   return type(practiceKey)
  }
  practiceKey=''
+ if(/^insert\d+$/.test(id))return duplicate(+id.slice(6))
  const ch=$(id)?.dataset.char
  if(ch){
   if(ch==='caps'){caps=!caps;draw();return}
@@ -1160,11 +1195,14 @@ function action(id){
   prefs.zoom=id==='zoom'?100:Math.min(175,Math.max(75,prefs.zoom+(id==='smaller'?-25:25)))
   save('settings',prefs);draw();return
  }
- if(id.startsWith('line')&&/^line\d+$/.test(id)){selectLine(+id.slice(4));draw();return}
+ if(/^line\d+$/.test(id)){selectLine(+id.slice(4));storeState();draw();return}
  switch(id){
   case 'restartPractice':return show('retry')
   case 'free':return openPage('blank')
   case 'copy':return duplicate()
+  case 'copyTo':return show('copyTo')
+  case 'square':return square()
+  case 'up':case 'down':return vertical(id==='up'?-1:1)
   case 'add':return addLine()
   case 'edit':
    if(mode!=='keyboard'&&line().length)return startPicker()
@@ -1373,12 +1411,18 @@ function grouped(items,group){
  }
  return groups
 }
-function lineMenu(){
- const lines=S.lines.map((a,i)=>({...shortcut('line'+i,'Line '+(i+1),'blank',plain(a).slice(0,28)||'Empty'),n:i+1}))
- return submenu('lines','Choose line',grouped(lines,(set,items)=>{
+function lineMenu(copy=false){
+ const lines=S.lines.map((a,i)=>({
+  ...shortcut(copy?'insert'+(i+1):'line'+i,(copy?'After line ':'Line ')+(i+1),'blank',plain(a).slice(0,34)||'Empty'),
+  n:i+1,rowIndex:i,copy
+ }))
+ const groups=grouped(lines,(set,items)=>{
   const n=set[0].n
   return submenu('lines'+n,'Lines '+n+'–'+set.at(-1).n,items)
- }),'blank')
+ })
+ if(copy)groups.unshift({...shortcut('insert0','Before line 1','copy'),rowIndex:0,copy:true})
+ return submenu(copy?'copyTo':'lines',copy?'Copy to…':'Choose line',groups,copy?'copy':'blank',
+  copy?'Insert a copy anywhere':'Highlight a line, then select it')
 }
 function workspace(){
  const history=submenu('history','Undo & zoom',[
@@ -1390,8 +1434,9 @@ function workspace(){
 function lineChoices(){
  const free=$('free')&&!$('coach').hidden
  const add=shortcut('add','New line')
- const more=submenu('more','More',[S.lines.length>1&&lineMenu(),free&&add,past.length&&shortcut('undo','Undo'),workspace(),shortcut('remove','Delete line','trash')],'more','Line tools and workspace')
- return [shortcut('copy','Copy line'),shortcut('edit','Edit','edit','Choose a part to change'),free?shortcut('free','Blank page','blank'):add,more]
+ const more=submenu('more','More',[free&&add,workspace(),past.length&&shortcut('undo','Undo'),shortcut('remove','Delete line','trash')],'more','Save, settings, undo and delete')
+ return [shortcut('copy','Copy line','copy','Directly below this line'),shortcut('edit','Edit','edit','Choose a part to change'),free?shortcut('free','Blank page','blank'):add,
+  ...(S.lines.length>1?[lineMenu(),lineMenu(true)]:[]),more]
 }
 function keyRows(){
  const keys=[...$('keypad').querySelectorAll('button')].map(el=>({
@@ -1415,13 +1460,50 @@ function entryRows(){
  }))
  return {rows,extra:submenu('other','Other keys',keys('=.×÷y'),'keyboard','=    .    ×    ÷    y')}
 }
+function exitLabel(){
+ const t=owner()?.t
+ return !t?'Line end':({frac:'Leave fraction',power:'Leave power',root:'Leave root',matrix:'Leave matrix',sub:'Leave subscript'})[t]||'Out of box'
+}
 function fieldMove(){
  const parent=owner(),i=S.path.at(-1)
  if(!parent)return null
  if(parent.t==='frac')return shortcut('next',i?'Leave fraction':'Go to denominator','next')
  if(parent.t==='matrix')return shortcut('next',i===parent.a.length-1?'Leave matrix':'Next cell','next')
  const dest=i+1<parent.a.length?label([...S.path.slice(0,-1),i+1]):''
- return shortcut('next',dest?'Go to '+dest.toLowerCase():'Out of box','next')
+ return shortcut('next',dest?'Go to '+dest.toLowerCase():exitLabel(),'next')
+}
+// Keep two variables from the learner's own work on the main keypad.
+function recentLetters(){
+ const result=[]
+ function visit(a){
+  for(let i=a.length-1;i>=0&&result.length<2;i--){
+   const x=a[i]
+   if(x.a)visit(x.a)
+   else if(typeof x==='string'&&/^[a-zA-Z]$/.test(x)&&x!=='x'&&!result.includes(x))result.push(x)
+   else if(Array.isArray(x))visit(x)
+  }
+ }
+ visit(S.lines)
+ return [...new Set([...result,'y','.'])].slice(0,2)
+}
+function alphabet(upper=false){
+ const letters=upper?'ABCDEFGHIJKLMNOPQRSTUVWXYZ':'abcdefghijklmnopqrstuvwxyz'
+ const ranges=letters.match(/.{1,6}/g).map((chunk,i)=>{
+  const keys=[...chunk].map(c=>({...shortcut('letter-'+c,c,''),key:true}))
+  if(i===4)keys.push({...shortcut('letter-space','Space',''),key:true})
+  return {...submenu('alpha'+i,keys.map(k=>k.title).join('  '),keys,'keyboard'),row:true}
+ })
+ return [shortcut('changeCase',upper?'abc · Lowercase':'ABC · Capitals','keyboard'),...ranges,backItem]
+}
+function extraBands(primary){
+ const keys=recentLetters().map(c=>shortcut('letter-'+c,c,'',atomNames[c]||c))
+ const quick=[shortcut('alphabet','Letters','keyboard','Choose a letter or a capital'),...keys,
+  shortcut('key34','=','', 'Equals'),shortcut('square','□²','power','Square')]
+ const arrows=['left','right','up','down'].map((dir,i)=>shortcut(dir,'←→↑↓'[i],dir,'Move '+dir))
+ if(S.path.length)arrows.push(primary.title===exitLabel()?shortcut('done','Done'):shortcut('exitBox',exitLabel(),'next'))
+ else if(S.lines.length>1)arrows.push(lineMenu())
+ return [{...submenu('shortKeys',quick.map(k=>k.title).join('  '),quick,'keyboard'),inline:true},
+  {...submenu('moveKeys','Move'+(arrows[4]?' · '+arrows[4].title:''),arrows,'right'),inline:true}]
 }
 function editChoices(){
  const done=shortcut('done','Done')
@@ -1437,7 +1519,7 @@ function editChoices(){
  const finish=inExample&&practiceKey==='x'&&achieved()&&!hasSel()
  const guided=first||second||finish
  const cursor=submenu('cursor','Move cursor',[shortcut('left','Left'),shortcut('right','Right'),next,
-  shortcut('exitBox',S.path.length?'Out of box':'Line end','next'),shortcut('select','Select all','select')],'right')
+  shortcut('exitBox',exitLabel(),'next'),shortcut('select','Select all','select')],'right')
  const edits=submenu('edits','Edit tools',[undo,cursor,cell&&shortcut('resize','Resize matrix','matrix'),shortcut('cancel','Cancel edit','close')],'edit','Undo, move, cancel')
  const layouts=['numbers','letters','symbols'].filter(id=>id!==layout).map(id=>shortcut(id,$(id).textContent,'keyboard'))
  const templates=submenu('forms','Maths templates',['frac','matrix','power','root','sub'].map(k=>shortcut(k,forms[k])),'frac','Fraction, matrix, power, root')
@@ -1447,7 +1529,8 @@ function editChoices(){
  const tools=submenu('tools','Tools',[templates,other,edits,workspace()],'more','Templates, letters, edit, save')
  const menu=(items,note)=>submenu('more','More',items,'more',note)
  if(layout!=='numbers'){
-  return [...keyRows(),menu([del,S.path.length&&next,done,other,tools],'Delete, numbers and tools')]
+  const change=layout==='letters'?shortcut('key42',caps?'abc · Lowercase':'ABC · Capitals','keyboard'):null
+  return [...(change?[change]:[]),...keyRows(),menu([del,S.path.length&&next,done,other,tools],'Delete, basics and tools')]
  }
  const {rows,extra}=entryRows()
  const entry=[...rows]
@@ -1457,7 +1540,7 @@ function editChoices(){
  entry.push(primary)
  const more=[!line().length&&templates,(S.pos>0||hasSel())&&del,primary!==done&&done,extra,line().length&&parts,tools].filter(Boolean)
  const note=more.slice(0,3).map(o=>o.title).join(' · ')
- entry.push(menu(more,note))
+ entry.push(menu(more,note),...extraBands(primary))
  if(!hasSel()&&!guided)return entry
  const write={...submenu('type','Keyboard',entry,'keyboard','Type in this part'),entry:true}
  const main=[]
@@ -1467,6 +1550,7 @@ function editChoices(){
  if(symbol&&hasSel())main.push(symbol)
  if(!main.includes(write))main.push(write)
  if(main.length<4&&!main.includes(done))main.push(done)
+ if(!guided&&S.path.length)main.push(shortcut('exitBox',exitLabel(),'next'))
  main.push(menu([del,!main.includes(done)&&done,S.path.length&&next,extra,tools],'Delete, maths and tools'))
  return main
 }
@@ -1542,14 +1626,24 @@ function shortChoose(index){
  const item=shortStack.at(-1)?.items[index]
  if(!item)return resetScan()
  if(item.id==='back')return shortBack()
+ if(item.id==='alphabet'){
+  shortStack.at(-1).index=index
+  shortPage('Choose a letter',alphabet())
+  paintScan();return
+ }
+ if(item.id==='changeCase'){
+  const menu=shortStack.at(-1)
+  menu.upper=!menu.upper
+  menu.items=alphabet(menu.upper)
+  scanIndex=0;paintScan();return
+ }
+ if(item.id.startsWith('letter-'))return type(item.id==='letter-space'?' ':item.id.slice(7))
  if(item.items){
   shortStack.at(-1).index=index
   if(item.entry){
-   const pad=[...item.items]
-   pad[3]=backItem
-   shortPage('Keyboard',pad)
+   shortPage('Keyboard',[...item.items,backItem])
   }else{
-   shortPage(item.row||item.inline?'Choose a key':item.title,[...item.items,backItem])
+   shortPage(item.row||item.inline?'Choose a key':item.id==='copyTo'?'Copy line '+(S.line+1)+' to…':item.title,[...item.items,backItem])
    if(item.inline)shortStack.at(-1).insideRow=true
   }
   paintScan();return
@@ -1559,16 +1653,33 @@ function shortChoose(index){
 }
 function drawPad(inside){
  const base=shortStack.at(inside?-2:-1)
- const rows=base.items.slice(0,3).map((row,i)=>{
-  const cells=row.items.map(key=>btn('pad-'+key.id,esc(key.title),'padKey',key.note||key.title,'data-action="'+key.id+'"')).join('')
-  return '<div id="band'+i+'" role="group" aria-label="'+esc(row.title)+'" class="keyBand" data-action="'+row.id+'">'+cells+'</div>'
- }).join('')
- const nav=base.items.slice(3).map((o,j)=>btn('nav'+(j+3),icon(o.ic)+esc(o.title),'quick padNav',o.title,'data-action="'+o.id+'"')).join('')
- const back=inside?btn('pad-back',icon('left')+'Back to rows','quick padBack','Back to rows','data-action="back"'):''
- const hint=base.items[3].id==='done'?'Choose a row, then a key.':'Choose a row, then a key. More has Done.'
- setHTML('shortList',rows+'<div class="padActions">'+nav+'</div><div class="padHint">'+(back||'<span>'+hint+'</span>')+'</div>')
- if(inside)return $(scanIndex===5?'pad-back':'pad-'+shortCurrent().id)
- return $(scanIndex<3?'band'+scanIndex:'nav'+scanIndex)
+ const band=i=>{
+  const row=base.items[i]
+  const cells=row.items.map((key,j)=>btn(`pad-${i}-${j}`,esc(key.title),'padKey',key.note||key.title,'data-action="'+key.id+'"')).join('')
+  return `<div id="band${i}" role="group" aria-label="${esc(row.title)}" class="keyBand" data-action="${row.id}">${cells}</div>`
+ }
+ const nav=base.items.slice(3,5).map((o,j)=>btn('nav'+(j+3),icon(o.ic)+esc(o.title),'quick padNav',o.title,'data-action="'+o.id+'"')).join('')
+ const back=inside||base.items[7]?btn('pad-back',icon('left')+(inside?'Back to rows':'Back'),'quick padBack','Back','data-action="back"'):''
+ const hint=base.items[3].id==='done'||base.items[6].items.some(o=>o.id==='done')?'Choose a row, then a key.':'Choose a row, then a key. More has Done.'
+ setHTML('shortList',band(0)+band(1)+band(2)+'<div class="padActions">'+nav+'</div>'+band(5)+band(6)+'<div class="padHint">'+(back||'<span>'+hint+'</span>')+'</div>')
+ if(inside)return $(shortCurrent().id==='back'?'pad-back':`pad-${base.index}-${scanIndex}`)
+ if(scanIndex===7)return $('pad-back')
+ return $((scanIndex===3||scanIndex===4?'nav':'band')+scanIndex)
+}
+function tapPad(i,j){
+ if(shortStack.at(-1).insideRow)shortStack.pop()
+ const row=shortStack.at(-1)?.items[i]
+ if(!row?.inline||!row.items[j])return
+ shortChoose(i)
+ shortChoose(j)
+}
+function previewLine(item){
+ const paper=$('paper')
+ paper.querySelectorAll('.lineTarget,.placeBefore,.placeAfter').forEach(el=>el.classList.remove('lineTarget','placeBefore','placeAfter'))
+ if(item?.rowIndex==null)return
+ const target=$('line'+item.rowIndex)
+ target.classList.add(item.copy?(item.id==='insert0'?'placeBefore':'placeAfter'):'lineTarget')
+ keepVisible(paper,target.querySelector('.math'))
 }
 function shortPaint(){
  if(!shortStack.length){
@@ -1578,13 +1689,14 @@ function shortPaint(){
    // Matrix cells start at the first digit row, including after a digit.
    if(shortCurrent()?.inline&&owner()?.t==='matrix')scanIndex=1
   }
-  else shortPage('Line '+(S.line+1),lineChoices())
+  else shortPage('Line '+(S.line+1)+' of '+S.lines.length,lineChoices())
  }
  const {title,items,insideRow}=shortStack.at(-1)
  const pad=!!(insideRow||items[0].inline)
  $('coach').hidden=picker?false:page!=='practice'||shortStack.length>1
  scanIndex=(scanIndex+items.length)%items.length
  const item=items[scanIndex]
+ previewLine(item)
  $('shortTitle').textContent=pad?(insideRow?'Choose a key':label()):title
  $('position').textContent=(scanIndex+1)+' of '+items.length
  $('shortList').classList.toggle('entryPad',pad)
@@ -1601,7 +1713,7 @@ function shortPaint(){
  }
  el.classList.add('scanTarget')
  setHTML('switchHelp','<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Choose</span>')
- $('scanLabel').textContent=item.title
+ $('scanLabel').textContent=['up','down','left','right','square'].includes(item.id)?item.note:item.title
  if(picker)showDestination(item)
  if(!document.hidden){
   const box=el.getBoundingClientRect()
@@ -1695,6 +1807,11 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(modal)return
+ if(mode==='two'&&!ctrl&&['ArrowUp','ArrowDown'].includes(k)&&shortStack.at(-1)?.items.some(item=>item.rowIndex!=null)){
+  e.preventDefault()
+  if(!e.repeat){scanIndex+=k==='ArrowUp'?-1:1;paintScan()}
+  return
+ }
  if(picker){
   if(k==='ArrowRight'||k==='ArrowLeft'){
    e.preventDefault();if(!e.repeat)advancePick(k==='ArrowRight'?1:-1);return
