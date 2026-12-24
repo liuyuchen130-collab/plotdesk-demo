@@ -122,7 +122,7 @@ function drawTool(){
  if(tool==='number'){
   $('rail').innerHTML=btn('ray',['Interval','Left ray','Right ray'][d.side]+' · Change','tint')+
    ['left','right'].map((name,i)=>d.side===i+1?'':band(name+' endpoint',btn('bound:'+name,name+' '+d[name])+btn('filled:'+i,d.filled[i]?'Closed ●':'Open ○'),'cols')).join('')+
-   band('Scale',btn('bound:min','Min '+d.min)+btn('bound:max','Max '+d.max),'cols')+btn('keepNumber','Keep number line','primary')+'<p>Use open circles to exclude an endpoint and closed circles to include it.</p>';return
+   band('Scale',btn('bound:min','Min '+d.min)+btn('bound:max','Max '+d.max),'cols')+btn('keepNumber','Keep number line','primary')+(book.policy?'':'<p>Use open circles to exclude an endpoint and closed circles to include it.</p>');return
  }
  const [x,y]=cursor
  const primary=editMark>=0?'Save position':`Set point ${anchors.length+1} of ${marks[pen][1]}`

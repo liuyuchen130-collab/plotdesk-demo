@@ -33,7 +33,8 @@ function eligible(el){return el&&!el.disabled&&!el.closest('[hidden]')&&el.getCl
 function stops(){
  if(group&&eligible(group))return [...Array.from(group.querySelectorAll('button')).filter(eligible),group]
  group=null
- const roots=menu?[$('pop').querySelector('.dialogbody'),$('pop').querySelector('button[data-act=close]')]:[$('rail'),$('tools'),$('deskActions'),$('question'),$('deskTitle'),$('top')]
+ const roots=menu?[$('pop').querySelector('.dialogbody'),$('pop').querySelector('button[data-act=close]')]:
+  [...$('catalogue').querySelectorAll('[data-band]'),$('rail'),$('tools'),$('deskActions'),$('question'),$('deskTitle'),$('catalogue').querySelector('.spread'),$('answer'),$('top')]
  return roots.flatMap(el=>{
   if(!eligible(el))return []
   if(el.matches('button,[data-band]'))return [el]
@@ -199,7 +200,7 @@ function accessAction(id,v){
     pref.fav=[...new Set(s.replace(/[^a-zA-Z]/g,''))].slice(0,2).join('')
     localPut('controls',JSON.stringify(pref));controls()
    });return true
-  case 'say':readOut((q().read??q().text)+(tool==='stats'&&!book.pdf&&q().kind==='stats'?' Minutes in ten-minute classes from zero to fifty. Frequencies six, fourteen, seventeen, nine and four.':''));return true
+  case 'say':readOut(q().read||givenText(q()));return true
   case 'sayAnswer':{
    const data=part()[tool]
    function speak(v){
@@ -232,5 +233,5 @@ function accessAction(id,v){
   case 'mic':soundOn();return true
   default:return false
  }
- localPut('controls',JSON.stringify(pref));$('access').textContent=modeName();controls();return true
+ localPut('controls',JSON.stringify(pref));$('access').textContent=clean?'Controls':modeName();if(clean)render();controls();return true
 }

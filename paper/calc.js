@@ -142,7 +142,7 @@ function drawCalculator(){
  }
  const d=part()[tool]??=dataset(tool)
  const table=tool==='table'
- $('surface').innerHTML=(tool==='stats'&&!book.pdf&&q().kind==='stats'?'<p><b>Minutes</b> &nbsp; 0–10 · 10–20 · 20–30 · 30–40 · 40–50<br><b>Frequencies</b> &nbsp; 6 · 14 · 17 · 9 · 4</p>':'')+dataSheet(d,tool,true)
+ $('surface').innerHTML=dataSheet(d,tool,true)
  $('deskTitle').innerHTML=`<h2>${tool==='stats'?'Frequency table':labels[tool]}</h2>`+btn('dataUndo','Undo','small',!cellPast.length)
  $('rail').innerHTML=showResults?'<p>Choose a value to add it to your working.</p>'+stats(d).map(([name,x],i)=>btn('result:'+i,name+'   '+num(x),'tint')).join('')+btn('revise','Back to table'):dataButtons(d)
  const el=$('surface').querySelector('.current')

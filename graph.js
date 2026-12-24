@@ -130,7 +130,7 @@ function add(){
  if(G.points.some(p=>same(p,cur)))return toast('A point is already here.');
  const p=position(cur);commit(()=>G.points.push({...p,id:G.uid++}));
  justPlaced=mode==='two';render();
- if(justPlaced)say('Point placed. Space to edit. Enter to continue plotting.');
+ if(justPlaced)say(bridge?.clean?'Point placed. Edit is highlighted. Space advances, Enter selects.':'Point placed. Space to edit. Enter to continue plotting.');
  else toast('Point placed'+(prefs.read?' at '+coord(p):'')+(mode==='keyboard'?' · E to edit':''))
 }
 function pick(d){
@@ -422,7 +422,7 @@ function render(rebuild=false){
  $('inputs').setAttribute('aria-label','Input settings, '+modes[mode]);
  $('guide').innerHTML=ic('help')+'<span>Guide</span>';
  $('finish').textContent=bridge?'Keep & return':'Finish';
- if(bridge){$('activity').textContent='Paper';$('activity').setAttribute('aria-label','Return to paper')}
+ if(bridge){$('activity').textContent=bridge.clean?'All tools':'Paper';$('activity').setAttribute('aria-label',bridge.clean?'All tools':'Return to paper')}
  if(manualTable){
   const value=tableValue();
   $('answer').textContent=value||'?';
@@ -824,6 +824,10 @@ function updateScan(){
  $('scanbar').hidden=!on;
  document.querySelectorAll('.scanning').forEach(el=>el.classList.remove('scanning'));
  if(!on)return;
+ if(justPlaced&&bridge?.clean){
+  $('edit').classList.add('scanning')
+  $('scanbar').innerHTML='<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Select</span><b> Edit last point </b>';return
+ }
  if(justPlaced){
   $('scanbar').innerHTML='<span><kbd>Space</kbd> Edit last point</span><span><kbd>Enter</kbd> Continue plotting</span>';return
  }
@@ -889,6 +893,7 @@ document.addEventListener('keydown',e=>{
  if((mode!=='keyboard'||prefs.repeat)&&e.repeat){e.preventDefault();return}
  if(justPlaced&&!mod&&(key===' '||key==='Enter')){
   e.preventDefault();justPlaced=false;
+  if(bridge?.clean){if(key==='Enter')route('edit');resetScanner();return}
   if(key===' '){route('edit');resetScanner()}
   else{resetScanner();if(glideEnabled)startGlide();else scanSelect()}
   return

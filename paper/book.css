@@ -94,6 +94,52 @@ iframe{width:100%;flex:1;border:0}
 .page{padding:12px 0 24px}
 .page+.page{border-top:2px solid var(--edge)}
 footer{text-align:center;font-size:.89rem;margin:4px}
+.clean .wrap{max-width:1200px}
+.clean main{grid-template-columns:minmax(0,1fr)}
+.clean #question{padding:14px 20px}
+.clean #question .row{margin-top:8px}
+.clean #question button{overflow-wrap:anywhere}
+.inputModes{gap:3px;padding:3px;border:1px solid var(--edge);border-radius:12px;background:#f5f8fc}
+.inputModes button{border:1px solid transparent;background:transparent;font-size:.94rem;min-height:40px;padding-inline:13px}
+.inputModes button[aria-pressed=true]{background:var(--accent);color:white}
+.inputModes button[aria-pressed=true]:hover{background:#1739aa;color:white}
+#catalogue{padding:6px 0 0}
+#catalogue h2{font-size:1.55rem}
+#catalogue small{overflow-wrap:anywhere}
+#catalogue .spread{min-height:34px;margin-bottom:6px}
+#catalogue .options{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.toolset h3{color:var(--muted);font-size:.94rem;margin:12px 0 7px;letter-spacing:0}
+#catalogue .options button{border-radius:14px;padding:14px;min-height:77px;gap:12px;box-shadow:0 2px 5px #152b4c05}
+#catalogue .options button:hover{box-shadow:0 2px 10px #1b488b14}
+#catalogue .options svg{padding:7px;background:#edf3ff;border-radius:11px;width:44px;height:44px;stroke:var(--accent)}
+#catalogue .toolset:nth-child(3) svg{background:#e3f6f1;stroke:#007461}
+#catalogue .toolset:nth-child(4) svg{background:#eeebfc;stroke:#6041ad}
+#catalogue .toolset:nth-child(5) svg{background:#fdf0db;stroke:#94570c}
+#catalogue .options button small{font-size:.84rem;line-height:1.28}
+.clean #answer{overflow-wrap:anywhere}
+.clean #answer .response{overflow:auto}
+.clean #top button{white-space:nowrap}
+.clean .target{scroll-margin-top:60px}
+.clean .options .target svg{background:white}
+@media(max-width:1050px){
+ #catalogue .options{gap:8px}
+ #catalogue .options button{padding:10px;gap:7px;font-size:.94rem;overflow-wrap:anywhere}
+ #catalogue .options svg{width:34px;height:34px;padding:4px}
+}
+@media(max-width:880px){
+ #catalogue .options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .clean #saved{order:6;flex-basis:100%}
+ .clean .brand{margin-right:auto}
+}
+@media(max-width:600px){
+ .clean #question{padding:10px}
+ .clean #top button{padding-inline:7px}
+ #catalogue .options button{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:5px}
+ .clean .inputModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ .clean .inputModes button{padding:4px;min-height:46px;font-size:.86rem}
+ #catalogue h2{font-size:1.22rem}
+ #catalogue .options button small{font-size:.79rem}
+}
 @media(min-width:901px) and (max-height:900px){
  main{padding-block:10px;gap:10px}
  nav{min-height:58px;padding-block:5px}

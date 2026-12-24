@@ -957,7 +957,7 @@ function draw(){
  document.body.classList.toggle('shortScan',mode==='two')
  setHTML('pages',pageNames[page]+icon('chev'))
  if(bridge){
-  $('pages').textContent='Paper'
+    $('pages').textContent=bridge.clean?'All tools':'Paper'
   $('mathHome').removeAttribute('href')
   $('finish').textContent='Keep & return'
  }
@@ -1254,6 +1254,7 @@ function choices(){
  if(editing()&&S.path.length&&!hasSel()&&at().length===0)list=[first,...r,...list]
  if(editing()&&!line().length)list=[...r,$('forms'),$('tabs'),...list]
  list.push($('undo'),$('history'),$('paper'),$('pages'),$('siteTools'))
+ if(bridge?.clean&&!editing())list.unshift($('finish'))
  list.push($('free'),$('restartPractice'))
  list=[...new Set(list)].filter(el=>el&&!el.disabled&&!el.closest('[hidden]'))
  if(editing()&&$('parts')&&!scanGroup){

@@ -23,14 +23,19 @@ const sample=[
  ['Table of values','table','Create a table for x = 0, 1, 2, 3 and y = 2x + 1. Write a sentence describing the pattern.']
 ]
 const labels={stats:'Statistics',calc:'Calculator',geometry:'Annotate',construct:'Construction',transform:'Transformations',hist:'Histogram',cumulative:'Cumulative frequency',tree:'Probability tree',venn:'Venn diagram',number:'Number line',table:'Table',words:'Explanation',graph:'Graph',math:'Maths working'}
-const limits={calc:'Scientific calculator',stats:'Statistics calculator',measure:'Distance and angle measurements',auto:'Transformation and chart tools',voice:'Voice input'}
+const limits={templates:'Pre-drawn trees, sets and number lines',calc:'Scientific calculator',stats:'Statistics calculator',measure:'Distance and angle measurements',auto:'Transformation and chart tools',voice:'Voice input'}
 const allow=k=>!book.policy||book.policy[k]===true
-const permitted=k=>!(k==='calc'||k==='stats')?(!['hist','cumulative'].includes(k)||allow('auto')):allow(k)
+function permitted(k){
+ if(['voice','calc','stats'].includes(k))return allow(k)
+ if(clean&&['tree','venn','number'].includes(k))return allow('templates')
+ if(['hist','cumulative'].includes(k))return allow('auto')
+ return true
+}
 const newBook=(name,questions,policy=null)=>({id:uid(),name,questions,policy,q:0,n:0})
 const samples=policy=>newBook('Maths practice',sample.map(([title,kind,text])=>({title,kind,text,parts:[{}]})),policy)
 let book,db,tool,photo='',pageZoom=1,loading=true,notice,revision=0,menu='',answerCallback,editingText='',timer
 const q=()=>book.questions[book.q],part=()=>q().parts[book.n],partName=(i=book.n)=>String.fromCharCode(97+i)
-const questionTitle=()=>`${book.pdf?'Page':'Q'} ${book.q+1} (${partName()}) · ${q().title}`
+const questionTitle=()=>clean?pageLabel(q(),book.q)+' '+partLabel(part(),book.n):`${book.pdf?'Page':'Q'} ${book.q+1} (${partName()}) · ${q().title}`
 const localGet=k=>{try{return localStorage.getItem('paper:'+k)}catch{return null}}
 const localPut=(k,v)=>{try{localStorage.setItem('paper:'+k,v)}catch{}}
 function tell(msg){
@@ -61,7 +66,7 @@ async function save(){
  try{
   const id=book.id
   await transaction('books',s=>s.put({...book,updated:Date.now()},id))
-  if(revision===r){localPut('last',id);status('Saved on this device')}
+  if(revision===r){localPut(slot,id);status('Saved on this device')}
   return true
  }catch{if(revision===r)status('Session only · save a copy',true);return false}
 }
@@ -71,19 +76,19 @@ async function openPart(){
  try{if(book.pdf)photo=await get('images',book.id+'/'+book.q)||''}catch{}
  $('main').inert=false;loading=false
  if(book.pdf&&!photo)tell('This page is missing. No other page has been substituted.')
- const selected=part().lastTool||q().kind
+ const selected=clean?'blank':part().lastTool||q().kind
  tool=permitted(selected)?selected:'words'
  resetTool();render();save()
 }
 async function start(){
  try{
   db=await openDB()
-  const id=localGet('last')
+  const id=localGet(slot)
   if(id)book=await get('books',id)
  }catch{}
- if(!book)book=samples(null)
+ if(!book||Boolean(book.desk)!==clean)book=clean?blankBook(null):samples(null)
  const target=sample.findIndex(s=>s[1]===params.get('tool'))
- if(target>=0&&!book.pdf&&!book.policy){book.q=target;book.n=0}
+ if(!clean&&target>=0&&!book.pdf&&!book.policy){book.q=target;book.n=0}
  await openPart()
 }
 function popup(title,body,name='menu',wide=false){
@@ -121,7 +126,7 @@ function render(){
  $('access').textContent=stream?'Mic on · Stop':modeName()
  $('question').innerHTML=`<div><div class="line"><span class="tag">${t}</span><h1>${esc(questionTitle())}</h1></div>`+
  band('Questions',btn('prev','←','',!book.q)+btn('questions',`${book.q+1} / ${book.questions.length} · Questions`)+btn('next','→','',book.q===book.questions.length-1),'line')+
- `</div><p>${esc(q().text||'See the original page below.')}</p>`+
+ `</div><p>${esc(givenText(q())||'See the original page below.')}</p>`+
  band('Parts and reading',q().parts.map((a,i)=>btn('part:'+i,'('+partName(i)+')','small '+(i===book.n?'primary':''))).join('')+
  btn('newPart','+ Part','small',q().parts.length>=26)+btn('say','Read question','small')+btn('flag',q().flag?'★ Flagged':'☆ Flag','small')+
  (book.pdf?btn('original','View PDF page','small'):'')+ (book.policy?btn('rules','Allowed tools','small'):''),'row')
@@ -129,7 +134,9 @@ function render(){
  $('deskTitle').innerHTML=`<h2>${esc(q().title)}</h2>`
  $('surface').className=''
  $('deskActions').innerHTML=''
- if(['calc','stats','table','hist','cumulative'].includes(tool))drawCalculator()
+ if(tool==='blank'){
+  for(const id of ['surface','tools','rail','deskTitle'])$(id).replaceChildren()
+ }else if(['calc','stats','table','hist','cumulative'].includes(tool))drawCalculator()
  else if(['geometry','construct','transform','tree','venn','number'].includes(tool))drawTool()
  else{
   $('deskTitle').innerHTML='<h2>Working and explanation</h2>'
@@ -141,6 +148,7 @@ function render(){
   (allow('voice')&&!plain?btn('voice','Voice input'):'')
  $('answer').innerHTML=`<div class="spread"><h2>Answer · ${esc(questionTitle())}</h2>${btn('review','Review booklet','small')}</div>`+
  (tool==='words'||tool==='graph'?'<p>Working is shown above.</p>':response(part())||'<p>Your saved work for this part will appear here.</p>')
+ if(clean)drawDesk()
  resetScan()
 }
 const iconsArt={
@@ -172,17 +180,18 @@ let pendingPolicy=null
 async function papers(){
  let all=[]
  try{all=await transaction('books',s=>s.getAll())}catch{}
- popup('Papers',`<p>Each attempt keeps its own questions and answers in this browser. Use Finish to save a copy. Imported papers stay on this device.</p>`+
-  `<div class="cols">${btn('fresh','New practice','tint')}${btn('pdf','Import PDF','primary')}</div>`+
-  btn('assessment','Set up an assessment demo')+'<h3>Resume a paper</h3>'+
-  chunkList(all.sort((a,b)=>b.updated-a.updated).map(a=>opt('load:'+a.id,a.name+(a.policy?' · Assessment':''),`Question ${a.q+1} · ${new Date(a.updated).toLocaleString()} · ${a.id.slice(0,6)}`)))+
+ all=all.filter(a=>Boolean(a.desk)===clean)
+ popup(clean?'Workbooks':'Papers',`<p>Each attempt keeps its own questions and answers in this browser. Use Finish to save a copy. Imported papers stay on this device.</p>`+
+  `<div class="cols">${btn('fresh',clean?'New workbook':'New practice','tint')}${btn('pdf','Import PDF','primary')}</div>`+
+  btn('assessment','Set up an assessment demo')+(clean?'<h3>Resume a workbook</h3>':'<h3>Resume a paper</h3>')+
+  chunkList(all.sort((a,b)=>b.updated-a.updated).map(a=>opt('load:'+a.id,a.name+(a.policy?' · Assessment':''),`${a.pdf?'Page':clean?'Sheet':'Question'} ${a.questions[a.q].page||a.q+1} · ${new Date(a.updated).toLocaleString()} · ${a.id.slice(0,6)}`)))+
   btn('home','Back to all demos'))
 }
 function settingsPolicy(setup){
  const flags=setup?pendingPolicy:book.policy
  popup(setup?'New assessment demo':'Allowed tools',`<p>Choose the tools available for this attempt. Graph coordinates are hidden. Selections stay fixed after starting. This demo has no browser lockdown or exam approval.</p>`+
-  Object.keys(limits).map(k=>btn('policy:'+k,limits[k]+' · '+(flags[k]?'Allowed':'Off'),flags[k]?'green':'',!setup)).join('')+
-  (setup?btn('sampleExam','Start with sample questions','primary')+btn('examPdf','Import a PDF'):''))
+  Object.keys(limits).filter(k=>clean||k!=='templates').map(k=>btn('policy:'+k,limits[k]+' · '+(flags[k]?'Allowed':'Off'),flags[k]?'green':'',!setup)).join('')+
+  (setup?btn('sampleExam',clean?'Start blank':'Start with sample questions','primary')+btn('examPdf','Import a PDF'):''))
 }
 function startPdf(assessment){
  if(!assessment)pendingPolicy=null
@@ -199,11 +208,18 @@ $('file').addEventListener('change',async()=>{
   const lib=await import('./pdf/pdf.min.mjs')
   lib.GlobalWorkerOptions.workerSrc=new URL('./pdf/pdf.worker.min.mjs',location.href).href
   pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false,useSystemFonts:true}).promise
-  if(pdf.numPages>40)throw Error('Choose a PDF of up to 40 pages.')
+  let first=1,last=pdf.numPages
+  if(clean||last>40){
+   loading=false;$('main').inert=false
+   const range=await rangeDialog(last)
+   if(!range){save();return}
+   ;[first,last]=range
+   loading=true;clearTimeout(timer);$('main').inert=true
+  }
   const next=newBook(file.name,[],rule),images=[]
-  next.pdf=true
-  for(let i=1;i<=pdf.numPages;i++){
-   status(`Opening page ${i} of ${pdf.numPages}`)
+  next.pdf=true;next.desk=clean
+  for(let i=first;i<=last;i++){
+   status(`Opening page ${i} of ${last}`)
    const page=await pdf.getPage(i),base=page.getViewport({scale:1})
    const vp=page.getViewport({scale:Math.min(1350/base.width,1900/base.height)})
    const c=document.createElement('canvas')
@@ -211,7 +227,7 @@ $('file').addEventListener('change',async()=>{
    await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise
    const text=(await page.getTextContent()).items.map(x=>x.str||'').join(' ').trim()
    images.push(c.toDataURL('image/jpeg',.92))
-   next.questions.push({title:'Imported page '+i,kind:'geometry',text:text.length>170?text.slice(0,165)+'…':text||'Image page · No readable text found.',read:text,ratio:c.height/c.width,parts:[{}]})
+   next.questions.push({page:i,title:'Imported page '+i,kind:clean?'blank':'geometry',text:text.length>170?text.slice(0,165)+'…':text||'Image page · No readable text found.',read:text,ratio:c.height/c.width,parts:[{}]})
    page.cleanup()
   }
   await new Promise((resolve,reject)=>{
@@ -263,14 +279,14 @@ function appendLine(value){
 async function review(){
  const id=book.id
  popup('Answer booklet','<p>Preparing your pages…</p>','review',true)
- let html=`<h1>${esc(book.name)}</h1><p>${book.policy?'Assessment demo':'Practice'} · ${esc(id.slice(0,6))} · ${book.questions.length} questions</p>`
+ let html=`<h1>${esc(book.name)}</h1><p>${book.policy?'Assessment demo':'Practice'} · ${esc(id.slice(0,6))} · ${book.questions.length} ${book.pdf?'pages':clean?'sheets':'questions'}</p>`
  for(const [i,item] of book.questions.entries()){
   let image=''
   if(book.pdf)try{image=await get('images',id+'/'+i)}catch{}
   if(menu!=='review'||id!==book.id)return
-  html+=`<article class="page"><h2>${book.pdf?'Page':'Question'} ${i+1} · ${esc(item.title)}${item.flag?' · Flagged':''}</h2>`+
-   (book.pdf?(image?`<img class="pageImage" alt="Original page ${i+1}" src="${image}">`:'<p>Original page unavailable</p>'):`<p>${esc(item.text)}</p>`)+
-   item.parts.map((a,j)=>`<h3>(${partName(j)})</h3>`+(response(a,image)||'<p>No response</p>')).join('')+'</article>'
+  html+=`<article class="page"><h2>${pageLabel(item,i)}${item.title&&!book.pdf?' · '+esc(item.title):''}${item.flag?' · Flagged':''}</h2>`+
+   (book.pdf?(image?`<img class="pageImage" alt="Original page ${i+1}" src="${image}">`:'<p>Original page unavailable</p>'):`<p>${esc(givenText(item))}</p>`)+
+   item.parts.map((a,j)=>`<h3>${esc(partLabel(a,j))}</h3>`+(response(a,image)||'<p>No response</p>')).join('')+'</article>'
  }
  popup('Answer booklet',`<p>Check the original questions and your working. Nothing is submitted automatically.</p><div class="cols">${btn('download','Save offline copy','primary')}${btn('print','Print / PDF')}</div><section id="reviewPages">${html}</section>`,'review',true)
 }
@@ -291,7 +307,7 @@ function openEditor(type){
  const policy=book.policy
  window.paperBridge={
   prompt:questionTitle(),data:math?{line:a.active||0,lines:clone(a.lines||[[]])}:clone(a.graph),
-  pref:clone(pref),key:remap,example:q().kind==='graph',
+  pref:clone(pref),clean,key:remap,example:q().kind==='graph',
   update(data,img){
    if(math){a.lines=clone(data.lines);a.active=data.line}
    else{a.graph=clone(data);a.graphImage=img}
@@ -299,18 +315,39 @@ function openEditor(type){
   },
   close(){
    $('frame').src='about:blank';$('full').hidden=true;$('main').inert=false
-   document.querySelector('header').inert=false;window.paperBridge=null;render()
+   document.querySelector('header').inert=false;window.paperBridge=null;if(clean)showCatalogue();else render()
   }
  }
- $('context').textContent=questionTitle()+' · '+q().text
+ $('context').textContent=questionTitle()+(clean?' · Keep & return to choose another tool':' · '+givenText(q()))
  $('full').hidden=false;$('main').inert=true;document.querySelector('header').inert=true
  $('frame').onload=()=>{if(!$('full').hidden)$('frame').focus()}
- $('frame').src=math?`../mathdesk/index.html?book=1&page=blank&mode=${pref.mode}`:`../graph.html?book=1&task=blank&mode=${pref.mode==='two'?'manual':pref.mode}${policy?'&assessment=1':''}`
+ const graphMode=pref.mode==='two'&&!(clean&&pref.glide)?'manual':pref.mode
+ $('frame').src=math?`../mathdesk/index.html?book=1&page=blank&mode=${pref.mode}`:`../graph.html?book=1&task=blank&mode=${graphMode}${policy?'&assessment=1':''}`
 }
 async function run(action){
  if(loading||!$('full').hidden)return
  const [id,v,u]=action.split(':')
  if(id==='close'){dismiss();return}
+ if(menu==='pages'&&rangeAction)return rangeAction(id,v)
+ if(clean&&id==='input'){
+  if(stream)stopSound()
+  pref.mode=v;localPut('controls',JSON.stringify(pref));render();return
+ }
+ if(clean&&id==='catalogue')return showCatalogue()
+ if(clean&&id==='glideMode'){
+  pref.glide=!pref.glide;localPut('controls',JSON.stringify(pref));render()
+  tell(pref.glide?'Glide on. Select to lock a moving guide.':'Step on. Move at your own pace.');return
+ }
+ if(clean&&id==='showWork'){
+  const el=$('answer').querySelector('button')
+  if(pref.mode==='keyboard')el.focus()
+  else{group=null;highlight=el;paintScan()}
+  $('answer').scrollIntoView({block:'start'});return
+ }
+ if(clean&&id==='newSheet'&&!book.pdf){
+  book.q=book.questions.push(blankSheet())-1;book.n=0;return openPart()
+ }
+ if(clean&&id==='labelPart')return editText('Part label',part().label||'',text=>{part().label=text.trim().slice(0,56);save();render()})
  if(id==='char'){addText(String.fromCodePoint(+v));return}
  if(id==='eraseText'){addText('del');return}
  if(id==='applyText'){
@@ -326,11 +363,11 @@ async function run(action){
  if(['load','fresh','sampleExam'].includes(id)){
   let next
   if(id==='load')next=await get('books',v)
-  else next=samples(id==='fresh'?null:pendingPolicy)
-  if(!next)return tell('Paper unavailable.')
+  else next=(clean?blankBook:samples)(id==='fresh'?null:pendingPolicy)
+  if(!next||Boolean(next.desk)!==clean)return tell('Paper unavailable.')
   dismiss();book=next;pendingPolicy=null;return openPart()
  }
- if(id==='questions')return popup('Go to a question',chunkList(book.questions.map((a,i)=>opt('q:'+i,`${i+1} · ${a.title}${a.flag?' ★':''}`,a.parts.some(x=>response(x))?'Started':'Unanswered'))))
+ if(id==='questions')return popup(book.pdf?'Go to a page':clean?'Go to a sheet':'Go to a question',chunkList(book.questions.map((a,i)=>opt('q:'+i,clean?pageLabel(a,i)+(a.parts[0].label?' · '+a.parts[0].label:''):`${i+1} · ${a.title}${a.flag?' ★':''}`,a.parts.some(x=>response(x))?'Started':'Unanswered'))))
  if(['prev','next','q','part','newPart'].includes(id)){
   dismiss()
   if(id==='newPart'){q().parts.push({});book.n=q().parts.length-1}
@@ -340,12 +377,14 @@ async function run(action){
  }
  if(id==='flag'){q().flag=!q().flag;save();render();return}
  if(id==='original')return popup('Original page',photo?`<img class="pageImage" src="${photo}" alt="Paper page">`:'Page unavailable','original',true)
- if(id==='chooseTool')return toolsMenu()
+ if(id==='chooseTool')return clean?showCatalogue():toolsMenu()
  if(id==='tool'){
   if(!permitted(v))return
-  dismiss()
+  if(menu)dismiss()
+  if(clean&&v==='words')return run('explain')
+  if(clean&&v==='voice')return run('voice')
   if(['graph','math'].includes(v))return openEditor(v)
-  part().lastTool=tool=v;resetTool();save();render();return
+  tool=v;if(!clean)part().lastTool=v;resetTool();save();render();if(clean)window.scrollTo(0,0);return
  }
  if(id==='math'||id==='graph')return openEditor(id)
  if(id==='explain')return editText('Your explanation',part().words||'',text=>{part().words=text;save();render()})
