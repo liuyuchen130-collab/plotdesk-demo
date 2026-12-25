@@ -18,7 +18,7 @@
 .review-note pre{background:#eff4fd;white-space:pre-wrap;word-break:break-word;padding:14px;border-radius:10px;margin-block:12px;font:inherit;line-height:1.5;font-size:15px}
 .review-note #copied{padding-top:10px}
 @media(max-width:550px){.source{display:block;margin:3px 0 0}#introAgain{display:none}}
-:root{--blue:#2d54dc;--text:#182642;--sub:#51627c;--border:#d8e0ec;--pale:#edf2ff;--paper:#fff;--back:#f1f4fa;--focus:#173fc5;--space:clamp(14px,1.6vw,28px);--gap:18px;--padkey:clamp(50px,7.7vh,76px);--side:clamp(348px,28.5vw,432px);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:16px;color:var(--text);background:var(--back);font-variant-numeric:tabular-nums}
+:root{--blue:#2d54dc;--text:#182642;--sub:#51627c;--border:#d8e0ec;--pale:#edf2ff;--paper:#fff;--back:#f1f4fa;--focus:#173fc5;--space:clamp(14px,1.6vw,28px);--gap:18px;--padkey:clamp(50px,7.7vh,76px);--side:clamp(348px,28.5vw,432px);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:112.5%;color:var(--text);background:var(--back);font-variant-numeric:tabular-nums}
 body{margin:0}
 body.contrast{--blue:#062bb8;--text:#08132b;--sub:#233552;--border:#8a99b1;--back:#e7edf7}
 button,select{color:inherit;font:inherit;cursor:pointer;letter-spacing:inherit;touch-action:manipulation}
@@ -492,3 +492,32 @@ dialog.axes,dialog.position{max-width:min(96vw,675px)}
 }
 
 .blankGraph #message{bottom:auto;top:9px;max-width:96%;padding:9px 13px}
+
+/* Larger labels for navigation and switch scanning, independent of the drawing. */
+@media screen{
+ #activity,#inputs,#guide,#writeMaths,#tabs button,#graphOptions button,.pair button,.choices.checkStep button,.smallBtn,.scanbar,.opts,dialog h3{font-size:1rem}
+ #action{font-size:1.1rem}
+ #instructions p,.stepLine>span,.sub,.read,.seg button,.blankGraph .seg button,dialog p,.option p,.question p,.keys,#message{font-size:.95rem}
+ .read b{font-size:1rem}
+ .gridRow small,#count,.zoomtext,.tag,.note,.progression span,.blankGraph .ranges button,footer{font-size:.89rem}
+ #lesson .mini,#lesson .under button,#lesson .skip,#lesson .footnote,#lesson .rails span{font-size:.94rem}
+ #lesson .steps p{font-size:1.12rem}
+ #graphOptions button{padding-inline:10px}
+ .controls,header .shell{flex-wrap:wrap}
+}
+@media screen and (max-width:900px){
+ :root{font-size:106.25%}
+ .tools{grid-template-columns:124px minmax(0,1fr)}
+}
+@media screen and (max-width:670px){
+ #finish,#activity,#tabs button,#graphOptions button,#action,.scanbar,#bottom .pair .glideBtn,body.scan #bottom .pair #action{font-size:.94rem}
+ #graphOptions button{padding-inline:5px}
+ .blankGraph .seg button{font-size:.88rem}
+ #tabs button{flex-direction:column;min-width:0}
+}
+@media screen and (max-width:480px){
+ #backHome{font-size:0;gap:0}
+ header .shell{padding-block:4px}
+ #activity,#finish{padding-inline:5px;white-space:nowrap}
+ #inputs,#guide{min-width:33px;padding-inline:3px}
+}

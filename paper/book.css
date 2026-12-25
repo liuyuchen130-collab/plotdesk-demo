@@ -1,6 +1,13 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#162c50;background:#f2f6fb;--edge:#cedaeb;--muted:#465d7d;--accent:#224dd6;--pale:#edf3ff;--teal:#006957}
+/* Keep the printed workbook at its existing scale. */
+@media screen{
+ :root{font-size:118.75%}
+}
+@media screen and (max-width:900px){
+ :root{font-size:112.5%}
+}
 body,h1,h2,h3,p{margin:0}
 body.contrast{--edge:#526782;--muted:#182840;--accent:#05278f;--pale:#dce8ff;color:#091831}
 h1,h2,h3{letter-spacing:-.025em;font-size:1.18rem;font-weight:680}
@@ -94,7 +101,7 @@ iframe{width:100%;flex:1;border:0}
 .page{padding:12px 0 24px}
 .page+.page{border-top:2px solid var(--edge)}
 footer{text-align:center;font-size:.89rem;margin:4px}
-.clean .wrap{max-width:1200px}
+.clean .wrap{max-width:1340px}
 .clean main{grid-template-columns:minmax(0,1fr)}
 .clean #question{padding:14px 20px}
 .clean #question .row{margin-top:8px}
@@ -108,37 +115,43 @@ footer{text-align:center;font-size:.89rem;margin:4px}
 #catalogue small{overflow-wrap:anywhere}
 #catalogue .spread{min-height:34px;margin-bottom:6px}
 #catalogue .options{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.toolset h3{color:var(--muted);font-size:.94rem;margin:12px 0 7px;letter-spacing:0}
-#catalogue .options button{border-radius:14px;padding:14px;min-height:77px;gap:12px;box-shadow:0 2px 5px #152b4c05}
+.toolset h3{color:var(--muted);font-size:1rem;margin:12px 0 7px;letter-spacing:0}
+#catalogue .options button{border-radius:14px;padding:14px;min-height:77px;gap:10px;box-shadow:0 2px 5px #152b4c05}
 #catalogue .options button:hover{box-shadow:0 2px 10px #1b488b14}
 #catalogue .options svg{padding:7px;background:#edf3ff;border-radius:11px;width:44px;height:44px;stroke:var(--accent)}
 #catalogue .toolset:nth-child(3) svg{background:#e3f6f1;stroke:#007461}
 #catalogue .toolset:nth-child(4) svg{background:#eeebfc;stroke:#6041ad}
 #catalogue .toolset:nth-child(5) svg{background:#fdf0db;stroke:#94570c}
-#catalogue .options button small{font-size:.84rem;line-height:1.28}
+#catalogue .options button small{font-size:.88rem;line-height:1.32}
+#catalogue .options button{font-size:1.05rem;overflow-wrap:anywhere}
+#catalogue .options button span{hyphens:auto}
+.clean #question .row button{line-height:1.25}
 .clean #answer{overflow-wrap:anywhere}
 .clean #answer .response{overflow:auto}
 .clean #top button{white-space:nowrap}
 .clean .target{scroll-margin-top:60px}
 .clean .options .target svg{background:white}
-@media(max-width:1050px){
+@media(max-width:1200px){
  #catalogue .options{gap:8px}
  #catalogue .options button{padding:10px;gap:7px;font-size:.94rem;overflow-wrap:anywhere}
  #catalogue .options svg{width:34px;height:34px;padding:4px}
 }
-@media(max-width:880px){
+@media(max-width:1000px){
  #catalogue .options{grid-template-columns:repeat(2,minmax(0,1fr))}
  .clean #saved{order:6;flex-basis:100%}
  .clean .brand{margin-right:auto}
 }
 @media(max-width:600px){
  .clean #question{padding:10px}
- .clean #top button{padding-inline:7px}
+ .clean #top button{padding-inline:6px}
+ .clean #top #saved{order:0;text-align:right;margin:0}
+ .clean #top .brand{margin-right:0}
+ .clean #top #saved{font-size:.85rem}
  #catalogue .options button{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);gap:5px}
  .clean .inputModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
- .clean .inputModes button{padding:4px;min-height:46px;font-size:.86rem}
+ .clean .inputModes button{padding:4px;min-height:48px;font-size:.92rem}
  #catalogue h2{font-size:1.22rem}
- #catalogue .options button small{font-size:.79rem}
+ #catalogue .options button small{font-size:.86rem}
 }
 @media(min-width:901px) and (max-height:900px){
  main{padding-block:10px;gap:10px}
@@ -185,6 +198,16 @@ footer{text-align:center;font-size:.89rem;margin:4px}
  #scan{font-size:.9rem}
  .padline.alpha{gap:6px}
  #deskActions button{flex:1}
+}
+@media(max-width:600px){
+ .clean #top{display:grid;grid-template-columns:auto auto 1fr}
+ .clean #top #saved{grid-column-end:-1}
+ .clean #top:has(.tint[hidden]) #saved{grid-column:2/-1}
+ .clean #top button{white-space:normal}
+}
+@media(max-width:420px){
+ #catalogue .options{grid-template-columns:minmax(0,1fr)}
+ #catalogue .options button{display:flex}
 }
 @media print{
  body>*{display:none!important}

@@ -323,7 +323,7 @@ function openEditor(type){
  $('full').hidden=false;$('main').inert=true;document.querySelector('header').inert=true
  $('frame').onload=()=>{if(!$('full').hidden)$('frame').focus()}
  const graphMode=pref.mode==='two'&&!(clean&&pref.glide)?'manual':pref.mode
- $('frame').src=math?`../mathdesk/index.html?v=3&book=1&page=blank&mode=${pref.mode}`:`../graph.html?v=3&book=1&task=blank&mode=${graphMode}${policy?'&assessment=1':''}`
+ $('frame').src=math?`../mathdesk/index.html?v=4&book=1&page=blank&mode=${pref.mode}`:`../graph.html?v=4&book=1&task=blank&mode=${graphMode}${policy?'&assessment=1':''}`
 }
 async function run(action){
  if(loading||!$('full').hidden)return

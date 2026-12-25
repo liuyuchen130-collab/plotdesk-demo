@@ -8,6 +8,8 @@
 <style>
 *{box-sizing:border-box}
 :root{font:16px/1.42 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--blue:#2852d5;--deep:#173ba8;--ink:#152745;--muted:#4b5e79;--edge:#d4deed;--back:#f2f5fb;--tint:#edf3ff;--green:#007258;--gap:clamp(14px,1.45vw,24px);--top:72px;--pad:clamp(14px,1.45vw,24px);color:var(--ink);background:var(--back)}
+@media screen{:root{font-size:112.5%}}
+@media screen and (max-width:570px){:root{font-size:106.25%}}
 body{margin:0}
 #mathHome{color:inherit;text-decoration:none}
 #mathHome:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
@@ -284,9 +286,9 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  .choiceIcon svg{width:20px;height:20px}
  .choiceText strong{font-size:1.04rem}
  .quickKey strong,.quickRow strong{font-size:1.27rem}
- .choiceText small{font-size:.82rem;margin-top:0}
- .shortScan #scan{flex-wrap:nowrap}
- .shortScan #scanLabel{flex:0 1 auto}
+ .choiceText small{font-size:.9rem;margin-top:0}
+ .shortScan #scan{flex-wrap:wrap}
+ .shortScan #scanLabel{flex:0 1 auto;max-width:100%}
  .shortScan #switchHelp{flex:none}
  .shortScan .foot{display:none}
 }
@@ -314,6 +316,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  .sheetbar{padding:3px 7px 3px 13px}
  #sheet{min-height:0;border-radius:15px}
  #paper{height:clamp(150px,20.5dvh,235px);padding:4px 0 45px;background-size:20px 20px}
+ #paper .placeholder{white-space:normal;max-width:calc(100vw - 104px)}
  .row{padding:7px 10px;min-height:58px;gap:10px;border-left-width:3px}
  .row .math{--base:clamp(1.05rem,5.9vw,1.48rem)}
  .lineNumber{height:26px;min-width:26px;font-size:.8rem;left:4px}
@@ -329,7 +332,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  #keypad,#keypad.letters{gap:7px}
  .keyrow,.letters .keyrow{gap:6px}
  .keyrow button,.letters .keyrow button{min-height:44px;font-size:1.35rem}
- #keypad button.label{font-size:.76rem}
+ #keypad button.label{font-size:.84rem}
  #keypad .mathkey{font-size:1.42rem}
  #forms{padding-top:8px;margin-top:1px}
  #forms button{min-height:51px}
@@ -343,7 +346,7 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  #selection button{font-size:.8rem;padding-inline:8px;min-height:39px}
  #partLabel{font-size:.79rem}
  #magnify{font-size:1.7rem;min-height:31px;max-height:74px}
- #scan{font-size:.88rem;gap:3px 8px;padding:6px}
+ #scan{font-size:.94rem;gap:3px 8px;padding:6px}
  #switchHelp{gap:9px}
  #scan kbd{font-size:.77rem;padding-inline:4px}
  dialog{padding:15px}
@@ -364,7 +367,12 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  .shortScan #scan{gap:8px}
  .shortScan #paper{height:clamp(126px,20dvh,184px)}
 }
-@media(max-width:360px){#lineTools .icon:not(.danger .icon),#history #zoom{display:none}#pages{font-size:.85rem}#lineTools button{font-size:.83rem;padding-inline:6px}#forms small{font-size:.67rem}.brand svg{width:26px;height:26px}}
+@media(max-width:360px){
+ .top .headgroup{gap:1px}
+ #pages,#finish{padding-inline:4px;white-space:nowrap}
+ #help,#modes{padding-inline:3px;min-width:32px}
+}
+@media(max-width:360px){#lineTools .icon:not(.danger .icon),#history #zoom{display:none}#pages{font-size:.92rem}#lineTools button{font-size:.9rem;padding-inline:6px}#forms small{font-size:.67rem}.brand svg{width:26px;height:26px}}
 @media print{
  body>*:not(#printed){display:none!important}
  html,body,#printed{background:white;color:#000;width:100%;margin:0}
@@ -380,9 +388,18 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
 .integral .limits>.seq{grid-column:2;font-size:.72em}
 .integral .limits>.lower{grid-row:2;align-self:end}
 .integral .limits>.upper{grid-row:1;align-self:start}
-#forms:has(#integral){grid-template-columns:repeat(6,minmax(0,1fr))}
-#forms:has(#integral) small{font-size:clamp(.63rem,.91vw,.8rem);overflow-wrap:anywhere}
-@media(max-width:460px){#forms:has(#integral){grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Two short rows keep all six template names readable on the keypad. */
+#forms:has(#integral){grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#forms:has(#integral) button{min-height:43px;flex-direction:row;gap:5px}
+#forms:has(#integral) .icon{width:22px;height:24px}
+#forms:has(#integral) small{font-size:.9rem}
+@media(max-width:460px){
+ #forms:has(#integral) button{flex-direction:column;gap:3px;min-height:58px}
+}
+@media(min-width:961px) and (max-height:825px){
+ #keyboard{gap:10px;padding:12px 14px}
+ #forms{padding-top:10px;margin:0}
+}
 
 </style>
 </head>

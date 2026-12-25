@@ -7,6 +7,8 @@
 :is(#paperDesk,#cleanDesk) strong{white-space:nowrap}
 @media(max-width:660px){:is(#paperDesk,#cleanDesk){align-items:flex-start;flex-direction:column;gap:5px;padding:10px 14px}}
 :root{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#172a4c;background:#f3f6fc;--accent:#254fd8;--sub:#435777;--edge:#d5dfef}
+@media screen{:root{font-size:112.5%}}
+@media screen and (max-width:560px){:root{font-size:106.25%}}
 body,h1,h2,p{margin:0}
 a{color:var(--accent);text-underline-offset:3px}
 :focus-visible{outline:3px solid #a63a00;outline-offset:3px}
