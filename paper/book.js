@@ -243,7 +243,7 @@ $('file').addEventListener('change',async()=>{
 function response(a,image=photo){
  const section=(title,content)=>content?`<div class="response"><h3>${esc(title)}</h3>${content}</div>`:''
  let html=''
- if(a.lines?.some(r=>r.length))html+=section('Working',a.lines.map(r=>`<math xmlns="http://www.w3.org/1998/Math/MathML">${maths(r)}</math>`).join(''))
+ if(a.lines?.some(r=>r.length))html+=section('Working',a.lines.map(r=>`<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow>${maths(r)}</mrow></math>`).join(''))
  if(a.words)html+=section('Explanation','<p>'+esc(a.words)+'</p>')
  if(a.graphImage)html+=section('Graph',`<img alt="Graph" src="${esc(a.graphImage)}">`)
  for(const k of ['stats','table','hist','cumulative'])if(a[k]?.rows.some(r=>r.some(Boolean)))html+=section(labels[k],dataSheet(a[k],k,false))
@@ -264,6 +264,7 @@ function maths(a){
    return '<mo>(</mo><mtable>'+body+'</mtable><mo>)</mo>'
   }
   if(x.t==='arrow')return '<mover>'+cells[0]+'<mo>→</mo></mover>'
+  if(x.t==='integral')return '<msubsup><mo>∫</mo>'+cells[0]+cells[1]+'</msubsup>'+cells[2]
   if(x.t==='nth')return '<mroot>'+cells.reverse().join('')+'</mroot>'
   const tag={frac:'mfrac',power:'msup',sub:'msub',root:'msqrt'}[x.t]
   return `<${tag}>${cells.length===1&&tag!=='msqrt'?'<mrow/>':''}${cells.join('')}</${tag}>`
@@ -322,7 +323,7 @@ function openEditor(type){
  $('full').hidden=false;$('main').inert=true;document.querySelector('header').inert=true
  $('frame').onload=()=>{if(!$('full').hidden)$('frame').focus()}
  const graphMode=pref.mode==='two'&&!(clean&&pref.glide)?'manual':pref.mode
- $('frame').src=math?`../mathdesk/index.html?book=1&page=blank&mode=${pref.mode}`:`../graph.html?book=1&task=blank&mode=${graphMode}${policy?'&assessment=1':''}`
+ $('frame').src=math?`../mathdesk/index.html?v=3&book=1&page=blank&mode=${pref.mode}`:`../graph.html?v=3&book=1&task=blank&mode=${graphMode}${policy?'&assessment=1':''}`
 }
 async function run(action){
  if(loading||!$('full').hidden)return

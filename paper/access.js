@@ -206,6 +206,7 @@ function accessAction(id,v){
    function speak(v){
     if(typeof v==='string')return v
     const parts=v.a.map(a=>a.map(speak).join(' '))
+    if(v.t==='integral')return 'integral from '+parts[0]+' to '+parts[1]+' of '+parts[2]+' end integral'
     if(v.t==='frac')return 'fraction '+parts.join(' over ')+' end fraction'
     if(v.t==='power')return parts.length===2?parts.join(' to the power '):'to the power '+parts[0]
     return v.t+' '+parts.join(', ')

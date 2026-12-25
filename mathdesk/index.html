@@ -374,6 +374,16 @@ dialog .setting{display:flex;gap:12px;justify-content:space-between;align-items:
  dialog::backdrop{background:transparent}
 }
 
+.integral,.integral .limits{display:inline-flex;align-items:center}
+.integral .limits{display:inline-grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-items:center;margin-right:.08em}
+.integral .sign{font:1.95em/1.15 "Cambria Math",serif;grid-area:1/1/3/2}
+.integral .limits>.seq{grid-column:2;font-size:.72em}
+.integral .limits>.lower{grid-row:2;align-self:end}
+.integral .limits>.upper{grid-row:1;align-self:start}
+#forms:has(#integral){grid-template-columns:repeat(6,minmax(0,1fr))}
+#forms:has(#integral) small{font-size:clamp(.63rem,.91vw,.8rem);overflow-wrap:anywhere}
+@media(max-width:460px){#forms:has(#integral){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body data-site="true">
@@ -509,6 +519,7 @@ function label(p=S.path){
  const obj=owner(p),i=p.at(-1)
  if((obj.t==='power'||obj.t==='sub')&&obj.a.length===2&&!i)return 'Base'
  if(obj.t==='matrix')return 'Row '+(1+Math.floor(i/obj.c))+', column '+(i%obj.c+1)
+ if(obj.t==='integral')return ['Lower limit','Upper limit','Integrand'][i]
  if(obj.t==='frac'){
   const arr=at(p.slice(0,-2)),n=arr.slice(0,p.at(-2)).filter(x=>x.t==='frac').length+1
   return (i?'Denominator':'Numerator')+(arr.filter(x=>x.t==='frac').length>1?' '+n:'')
@@ -634,7 +645,7 @@ function put(t,object=null,wrap=false){
   }
   const data=a.slice(s,e)
   const script=(t==='power'||t==='sub')&&(data.length||!s||/^[+−×÷=<>≤≥≠±(,]$/.test(a[s-1]))
-  const x=object||(script?newPart(t,data,[]):t==='frac'?fraction():t==='nth'?newPart(t,[],[]):newPart(t,[]))
+  const x=object||(script?newPart(t,data,[]):t==='frac'?fraction():t==='integral'?newPart(t,[],[],data):t==='nth'?newPart(t,[],[]):newPart(t,[]))
   if(wrap&&t==='frac')x.a[0]=data
   a.splice(s,e-s,x)
   locate([...S.path,s,data.length&&(script||wrap&&t==='frac')?1:0],0)
@@ -742,6 +753,7 @@ function plain(expr){
    case 'frac':return '('+a[0]+')/('+a[1]+')'
    case 'power':case 'sub':return (a.length>1?a[0]:'')+(x.t==='power'?'^':'_')+'('+a.at(-1)+')'
    case 'root':return '√('+a[0]+')'
+   case 'integral':return '∫['+a[0]+', '+a[1]+'] ('+a[2]+')'
    case 'nth':return 'root('+a[0]+', '+a[1]+')'
    case 'arrow':return 'vec('+a[0]+')'
    case 'matrix':return '['+Array.from({length:x.r},(_,r)=>a.slice(r*x.c,r*x.c+x.c).join(', ')).join(' | ')+']'
@@ -753,6 +765,7 @@ function plain(expr){
 <script>
 'use strict'
 const icons={
+ integral:'<path d="M16 3C9-2 15 26 8 21"/><path d="M18 3h3v3h-3zM14 18h3v3h-3z"/>',
  more:'<circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="20" cy="12" r="1.5"/>',
  copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/>',
  edit:'<path d="m4 20 5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z M14 6l4 4"/>',
@@ -808,6 +821,10 @@ function sequence(a,p,active,preview=false,extra=''){
   }
   const child=(j,cl='')=>sequence(x.a[j],[...p,i,j],active,preview,cl)
   let body='',cl='',style=''
+  if(x.t==='integral'){
+   cl='integral'
+   body='<span class="limits"><span class="sign">∫</span>'+child(0,'lower')+child(1,'upper')+'</span>'+child(2)
+  }
   if(x.t==='frac'){cl='frac';body=child(0)+child(1)}
   if(x.t==='power'||x.t==='sub'){
    if(x.a.length===2){cl='withbase';body=child(0)+'<span class="script '+x.t+'">'+child(1)+'</span>'}
@@ -919,7 +936,7 @@ const keysets={
  numbers:[['7','8','9','÷','×'],['4','5','6','+','−'],['1','2','3','(',')'],['0','.','x','y','=']],
  symbols:[['≤','≥','≠','±','∞'],['∪','∩','∈','∉','∅'],['{','}','⊂','⊆',','],['π','θ','°','∠','%']]
 }
-const forms={frac:'Fraction',power:'Power',root:'Root',sub:'Subscript',matrix:'Matrix'}
+const forms={frac:'Fraction',power:'Power',root:'Root',sub:'Subscript',matrix:'Matrix',integral:'Integral'}
 function paintKeys(){
  for(const k of ['numbers','letters','symbols'])$(k).setAttribute('aria-pressed',String(k===layout))
  $('keypad').className=layout
@@ -1197,7 +1214,7 @@ function action(id){
  }
  if(['pages','finish','help','modes','matrix','resize','remove','retry'].includes(id))return show(id)
  if(['numbers','letters','symbols'].includes(id)){layout=id;draw();return}
- if(['power','sub','root','nth','frac','arrow'].includes(id))return put(id)
+ if(['power','sub','root','nth','frac','arrow','integral'].includes(id))return put(id)
  if(id==='vector')return put('matrix',matrix(2,1,true))
  if(id==='less'||id==='more')return type(id==='less'?'<':'>')
  if(id==='undo'||id==='redo')return historyMove(id==='redo')
@@ -1474,7 +1491,7 @@ function entryRows(){
 }
 function exitLabel(){
  const t=owner()?.t
- return !t?'Line end':({frac:'Leave fraction',power:'Leave power',root:'Leave root',matrix:'Leave matrix',sub:'Leave subscript'})[t]||'Out of box'
+ return !t?'Line end':({frac:'Leave fraction',power:'Leave power',root:'Leave root',matrix:'Leave matrix',sub:'Leave subscript',integral:'Leave integral'})[t]||'Out of box'
 }
 function fieldMove(){
  const parent=owner(),i=S.path.at(-1)
@@ -1534,7 +1551,7 @@ function editChoices(){
   shortcut('exitBox',exitLabel(),'next'),shortcut('select','Select all','select')],'right')
  const edits=submenu('edits','Edit tools',[undo,cursor,cell&&shortcut('resize','Resize matrix','matrix'),shortcut('cancel','Cancel edit','close')],'edit','Undo, move, cancel')
  const layouts=['numbers','letters','symbols'].filter(id=>id!==layout).map(id=>shortcut(id,$(id).textContent,'keyboard'))
- const templates=submenu('forms','Maths templates',['frac','matrix','power','root','sub'].map(k=>shortcut(k,forms[k])),'frac','Fraction, matrix, power, root')
+ const templates=submenu('forms','Maths templates',['frac','matrix','power','root','sub','integral'].map(k=>shortcut(k,forms[k])),'frac','Fraction, matrix, power, root, subscript, integral')
  const extras=layout==='symbols'?[shortcut('less','Less than','left'),shortcut('more','Greater than','right')]:
   [shortcut('arrow','Vector','right'),shortcut('vector','Column vector','matrix'),shortcut('nth','Nth root','root')]
  const other=submenu('layouts','Keyboard layouts',[...layouts,...extras],'keyboard',layouts.map(o=>o.title).join(' and '))

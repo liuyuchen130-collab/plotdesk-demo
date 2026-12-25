@@ -2,10 +2,10 @@
 let pen='point',cursor,stepSize,anchors,artPast,artFuture,editMark=-1,handle=0
 const range=(n,a,b)=>Math.min(b,Math.max(a,n))
 const artHeight=()=>book.pdf?720*q().ratio:480
-const marks={point:['Point',1],label:['Label',1],line:['Ruler',2],circle:['Compass',2],arc:['Arc',3],angle:['Mark angle',3],length:['Measure',2],triangle:['Triangle',3],quad:['Quadrilateral',4],tick:['Equal sides',2],scale:['Set scale',2]}
-const instructions={point:'Choose a position to mark.',line:'Choose the start and end of the segment.',circle:'Choose a centre, then a point on the circle.',arc:'Choose a centre, radius point and end direction. The shorter arc is drawn.',angle:'Choose a point on the first ray, the vertex, then a point on the second ray.',tick:'Mark two ends of a side to add a matching tick.',triangle:'Place three vertices in order.',quad:'Place four vertices in order.',label:'Choose where your label should go.',length:'Choose two points to show their distance.',scale:'Choose both ends of a known length, then enter its size in cm.'}
+const marks={region:['Shade region',Infinity],point:['Point',1],label:['Label',1],line:['Ruler',2],circle:['Compass',2],arc:['Arc',3],angle:['Mark angle',3],length:['Measure',2],triangle:['Triangle',3],quad:['Quadrilateral',4],tick:['Equal sides',2],scale:['Set scale',2]}
+const instructions={region:'Trace the boundary with three or more corners. Choose Fill region to close it.',point:'Choose a position to mark.',line:'Choose the start and end of the segment.',circle:'Choose a centre, then a point on the circle.',arc:'Choose a centre, radius point and end direction. The shorter arc is drawn.',angle:'Choose a point on the first ray, the vertex, then a point on the second ray.',tick:'Mark two ends of a side to add a matching tick.',triangle:'Place three vertices in order.',quad:'Place four vertices in order.',label:'Choose where your label should go.',length:'Choose two points to show their distance.',scale:'Choose both ends of a known length, then enter its size in cm.'}
 function resetDrawing(){
- pen=tool==='geometry'?'angle':tool==='transform'?'triangle':tool==='construct'?'circle':'point'
+ pen=tool==='geometry'?(clean?'point':'angle'):tool==='transform'?'triangle':tool==='construct'?'circle':'point'
  stepSize=30;anchors=[];artPast=[];artFuture=[];editMark=-1;handle=0
  cursor=[360,Math.round(artHeight()/2)]
 }
@@ -25,6 +25,7 @@ function angleInfo(o,a,b){
 function markSvg(obj,unit,colour){
  const [a,b,c]=obj.p,t=obj.t,d=b?distance(a,b):0,k=colour||obj.colour||'#194dda'
  const path=s=>`<path d="${s}" fill="none" stroke="${k}" stroke-width="3"/>`
+ if(t==='region')return `<polygon points="${obj.p.join(' ')}" fill="${k}" fill-opacity=".25" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`
  if(t==='label')return textArt(a,obj.text,22,k)
  if(t==='point')return circleArt(a,5,k,k)
  if(t==='line')return lineArt(a,b,k,3)
@@ -86,14 +87,17 @@ function diagram(kind,d,live,src=photo){
     for(let i=-7;i<=7;i++)if(i)s+=textArt([345,240-30*i],i,13)
     s+=textArt([700,222],'x')+textArt([378,20],'y')
    }
-   if(kind==='geometry')s+=`<path d="M360 60L120 390H600Z" fill="none" stroke="#20365b" stroke-width="3"/>`+
+   if(!d.blank&&kind==='geometry')s+=`<path d="M360 60L120 390H600Z" fill="none" stroke="#20365b" stroke-width="3"/>`+
     textArt([360,37],'A',24)+textArt([99,405],'B',24)+textArt([620,405],'C',24)
-   if(kind==='construct')s+=lineArt([240,240],[480,240],'#182c50',3)+textArt([240,265],'A')+textArt([480,265],'B')
+   if(!d.blank&&kind==='construct')s+=lineArt([240,240],[480,240],'#182c50',3)+textArt([240,265],'A')+textArt([480,265],'B')
   }
   s+=d.marks.map((m,i)=>markSvg(m,d.unit,live&&i===editMark?'#ce5f00':'')).join('')
   if(live){
    const pts=[...anchors,cursor]
-   if(anchors.length&&pts.length===marks[pen][1])s+=markSvg({t:pen,p:pts},d.unit,'#dd6100')
+   if(pen==='region'&&anchors.length){
+    if(pts.length>2)s+=markSvg({t:'region',p:pts},d.unit,'#ad5100')
+    else s+=lineArt(anchors[0],cursor,'#ad5100')
+   }else if(anchors.length&&pts.length===marks[pen][1])s+=markSvg({t:pen,p:pts},d.unit,'#dd6100')
    else if(anchors.length)s+=lineArt(anchors.at(-1),cursor,'#dd6100')
    for(const a of anchors)s+=circleArt(a,5,'#a94800','#ffd899')
    const [x,y]=cursor
@@ -108,6 +112,7 @@ function saveArt(fn){
 }
 function drawTool(){
  const d=drawing()
+ if(clean&&d.marks&&!book.pdf&&!d.used)d.blank=true
  if(d.marks&&book.pdf){d.height=artHeight();d.page=true}
  const scene=$('surface')
  scene.className='art';scene.innerHTML=diagram(tool,d,true)
@@ -125,11 +130,13 @@ function drawTool(){
    band('Scale',btn('bound:min','Min '+d.min)+btn('bound:max','Max '+d.max),'cols')+btn('keepNumber','Keep number line','primary')+(book.policy?'':'<p>Use open circles to exclude an endpoint and closed circles to include it.</p>');return
  }
  const [x,y]=cursor
- const primary=editMark>=0?'Save position':`Set point ${anchors.length+1} of ${marks[pen][1]}`
+ const region=pen==='region'&&editMark<0
+ const primary=editMark>=0?'Save position':region?'Add corner '+(anchors.length+1):`Set point ${anchors.length+1} of ${marks[pen][1]}`
  const desc=editMark>=0?'Move the highlighted point, then save.':instructions[pen]
  $('rail').innerHTML=btn('place',primary,'primary')+
   band('Directions',btn('move:u','↑')+btn('move:r','→')+btn('move:d','↓')+btn('move:l','←'),'padline')+
   band('Step and instruments',btn('step','Step '+stepSize)+btn('pen',marks[pen][0]+' ▾','tint'),'cols')+
+  (region?band('Shading',btn('fillRegion','Fill region','green',anchors.length<3)+btn('backCorner','Undo corner','',!anchors.length),'cols'):clean?btn('regionPen','Shade region','tint'):'')+
   `<p>${desc} Tap the drawing to aim or use the arrows. ${book.policy?'':tool==='transform'?`(${num((x-360)/30)}, ${num((240-y)/30)})`:''}</p>`+
   (tool==='transform'&&allow('auto')?btn('transform','Transform a polygon','green'):'')+
   (pen==='circle'&&d.marks.some(m=>m.t==='circle')?btn('reuse','Use previous radius'):'')+
@@ -141,8 +148,16 @@ function drawTool(){
   render()
  })
 }
+function validRegion(p){
+ return p.length>=3&&p.some(([x,y])=>(x-p[0][0])*(p[1][1]-p[0][1])!==(y-p[0][1])*(p[1][0]-p[0][0]))
+}
 function applyPen(){
  const d=drawing()
+ if(pen==='region'){
+  const pts=editMark>=0?d.marks[editMark].p:anchors
+  if(pts.some((a,i)=>(editMark<0||i!==handle)&&distance(a,cursor)<.01))return tell('Move to a different corner or choose Fill region.')
+  if(editMark>=0&&!validRegion(pts.map((a,i)=>i===handle?cursor:a)))return tell('Move this corner off the line.')
+ }
  if(editMark>=0){saveArt(obj=>{obj.marks[editMark].p[handle]=cursor});return}
  const p=[...anchors,cursor]
  if(p.length<marks[pen][1]){anchors=p;render();return}
@@ -215,6 +230,12 @@ function drawAction(id,v,u){
  if(id==='step'){stepSize=({30:5,5:1,1:90,90:30})[stepSize];render();return}
  if(id==='pen')return popup('Drawing instrument',chunkList(Object.keys(marks).filter(k=>!['length','scale'].includes(k)||allow('measure')).map(k=>opt('usePen:'+k,marks[k][0],instructions[k]))))
  if(id==='usePen'){dismiss();pen=v;anchors=[];editMark=-1;render();return}
+ if(id==='regionPen'){pen='region';editMark=-1;anchors=[];render();return}
+ if(id==='backCorner'){anchors.pop();render();return}
+ if(id==='fillRegion'&&pen==='region'){
+  if(!validRegion(anchors))return tell('Choose at least three corners that do not all lie on a line.')
+  return saveArt(obj=>obj.marks.push({t:'region',p:clone(anchors)}))
+ }
  if(id==='place')return applyPen()
  if(id==='reuse'){
   const last=d.marks.findLast(o=>o.t==='circle'),centre=anchors[0]||cursor
@@ -236,7 +257,7 @@ function drawAction(id,v,u){
  if(id==='applyMap'){dismiss();return applyMap(i,+u)}
  if(id==='whichMark'){
   const m=d.marks[i]
-  return popup('Edit '+marks[m.t][0],m.p.map((pt,j)=>btn(`handle:${i}:${j}`,'Move point '+(j+1))).join('')+(['angle','label'].includes(m.t)?btn('relabel:'+i,'Change label'):'')+btn('deleteMark:'+i,'Remove mark','danger'))
+  return popup('Edit '+marks[m.t][0],chunkList(m.p.map((pt,j)=>btn(`handle:${i}:${j}`,'Move point '+(j+1))))+(['angle','label'].includes(m.t)?btn('relabel:'+i,'Change label'):'')+btn('deleteMark:'+i,'Remove mark','danger'))
  }
  if(id==='relabel'){dismiss();return text('Label',d.marks[i].text,(obj,s)=>{obj.marks[i].text=s;obj.marks[i].measure=false})}
  if(id==='handle'){dismiss();pen=d.marks[i].t;editMark=i;handle=+u;anchors=[];cursor=d.marks[i].p[handle].slice();render();return}

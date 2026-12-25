@@ -2,14 +2,14 @@
 // A fixed catalogue. No question text, previous answers or predicted choices affect its order.
 const categories=[
  ['Writing',[
-  ['math','Maths keyboard','Fractions, powers, symbols'],
+  ['math','Maths keyboard','Fractions, powers, integrals'],
   ['words','Text','Write an explanation'],
   ['table','Table','Rows and columns'],
   ['voice','Dictation','Review speech as text or maths']
  ]],
  ['Graphs and geometry',[
-  ['graph','Graph','Points, curve and ruler'],
-  ['geometry','Annotate','Points, labels and lines'],
+  ['graph','Graph','Axes, curves and lines'],
+  ['geometry','Annotate','Points, labels and shading'],
   ['construct','Construction','Compass, arcs and ruler'],
   ['transform','Transformations','Shapes on a grid']
  ]],

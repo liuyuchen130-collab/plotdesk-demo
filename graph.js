@@ -29,8 +29,8 @@ const ic=(name,size=0)=>`<svg aria-hidden="true" viewBox="0 0 24 24" class="ico"
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a)), round=x=>Math.round(x*1e5)/1e5;
 const fmt=x=>String(+x.toFixed(2)).replace('-','−');
 const cp=x=>JSON.parse(JSON.stringify(x));
-const same=(a,b)=>a.x===b.x&&a.y===b.y;
-const coord=a=>`(${fmt(a.x)}, ${fmt(a.y)})`;
+const same=(a,b)=>Math.abs(a.x-b.x)<1e-9&&Math.abs(a.y-b.y)<1e-9;
+const coord=a=>custom?`(${asTick(a.x,'x')}, ${asTick(a.y,'y')})`:`(${fmt(a.x)}, ${fmt(a.y)})`;
 const tools={plot:'Plot',edit:'Edit',curve:'Curve',ruler:'Ruler'};
 const modes={keyboard:'Keyboard & mouse',two:'2 switches',one:'1 switch'};
 // Only the coordinate domain differs between exercises. Keep it consistent across
@@ -44,7 +44,203 @@ const exam=args.get('task')==='paper', guided=!assessment&&!exam&&args.get('task
 const startKind=exam?'paper':assessment||args.get('task')==='blank'?'blank':'warm';
 const manualTable=assessment&&exam;
 const inputMode=guided?'two':['two','one','manual'].includes(args.get('mode'))?args.get('mode'):'keyboard';
-const maxX=exam?5:6,minY=exam?0:-1,maxY=exam?7:6;
+// Blank workbooks share one axis definition across rendering, movement and export.
+const custom=!!bridge?.clean;
+const defaults={xmin:'0',xmax:'6',xstep:'1',xlabel:'x',ymin:'-1',ymax:'6',ystep:'1',ylabel:'y',precision:'0.1'};
+let minX=0,maxX=exam?5:6,minY=exam?0:-1,maxY=exam?7:6;
+let gridDraft,fieldKey,fieldValue,upperPad=false,replaceField=true,lineIndex=-1;
+const escapeGrid=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function parseUnit(str){
+ const t=String(str).trim().replace(/pi/ig,'π').replaceAll('−','-');
+ const pi=t.match(/^(-?)(\d*\.?\d*)π(?:\/(\d+))?$/)
+ if(pi)return (pi[1]?-1:1)*Number(pi[2]||1)*Math.PI/Number(pi[3]||1)
+ return /^-?(?:\d+\.?\d*|\.\d+)$/.test(t)?Number(t):NaN
+}
+const gridValue=k=>parseUnit((G.grid||defaults)[k]);
+function asTick(v,axis){
+ if(Math.abs(v)<1e-9)return '0'
+ if(G.grid&&['min','max','step'].some(k=>/π|pi/i.test(G.grid[axis+k]))){
+  for(let d=1;d<=24;d++){
+   const n=v*d/Math.PI
+   if(Math.abs(Math.round(n)-n)<1e-6)return (n<0?'−':'')+(Math.abs(Math.round(n))===1?'':Math.abs(Math.round(n)))+'π'+(d===1?'':'/'+d)
+  }
+ }
+ return String(+v.toFixed(5)).replace('-','−')
+}
+function syncAxes(){
+ if(!custom)return
+ minX=gridValue('xmin');maxX=gridValue('xmax')
+ minY=gridValue('ymin');maxY=gridValue('ymax')
+ step=graphSteps()[0];view=null;zoom=0
+ cur={x:clamp(cur.x,minX,maxX),y:clamp(cur.y,minY,maxY)}
+}
+function graphSteps(){
+ if(!G.grid)return [.1,.5,1]
+ const delta=gridValue('precision')
+ return [1,5,10].map(n=>Number((delta*n).toPrecision(11)))
+}
+// Taps and scanning include both bounds and every multiple of the step.
+function stops(axis){
+ const lo=axis==='x'?minX:minY,hi=axis==='x'?maxX:maxY
+ const delta=G.grid?gridValue('precision'):.1
+ const start=Math.floor((lo+1e-9)/delta)+1,end=Math.ceil((hi-1e-9)/delta)-1
+ const size=Math.max(0,end-start+1)+1
+ const value=i=>i<=0?lo:i>=size?hi:+((start+i-1)*delta).toFixed(10)
+ return {size,value,nearest:v=>{
+  const i=clamp(Math.round(v/delta)-start+1,1,Math.max(1,size-1))
+  return [value(i),lo,hi].reduce((a,b)=>Math.abs(v-a)<=Math.abs(v-b)?a:b)
+ }}
+}
+function snapAxis(v,axis){return stops(axis).nearest(v)}
+function moveAxis(v,axis,amount){
+ if(!amount)return v
+ const low=axis==='x'?minX:minY,high=axis==='x'?maxX:maxY
+ const x=clamp(v+amount,low,high)
+ if(Math.abs(x-high)<1e-9)return high
+ if(Math.abs(x-low)<1e-9)return low
+ return +x.toFixed(10)
+}
+function drawTicks(a,axis,pixel,edge1,edge2,cross,font){
+ const horizontal=axis==='x'
+ const span=horizontal?maxX-minX:maxY-minY
+ const lo=horizontal?minX:minY,hi=lo+span
+ const interval=gridValue(axis+'step'),first=Math.ceil(lo/interval-1e-8)
+ const size=Math.abs(pixel(lo+interval)-pixel(lo))
+ const widest=Math.max(asTick(hi,axis).length,asTick(lo,axis).length,asTick(lo+interval,axis).length)
+ const space=horizontal?Math.max(30,widest*font*.58+9):font+9
+ const skip=Math.max(1,Math.ceil(space/size))
+ const minor=size>=55?10:size>=25?5:1
+ for(let j=Math.ceil(lo/interval*minor-1e-8);j<=Math.floor(hi/interval*minor+1e-8);j++){
+  const v=j*interval/minor,p=pixel(v)
+  if(p<edge1-.1||p>edge2+.1)continue
+  const major=j%minor===0
+  a.paths[major?2:minor===10&&j%5===0?1:0]+=horizontal?`M${p} ${a.top}V${a.bottom}`:`M${a.left} ${p}H${a.right}`
+  if(!major)continue
+  a.ticks+=horizontal?`M${p} ${cross}v5`:`M${cross} ${p}h-5`
+  if((j/minor-first)%skip!==0)continue
+  const x=horizontal?p:a.left-8,y=horizontal?a.bottom+font+6:p+font*.33
+  a.labels+=svgText(x,y,asTick(v,axis),`text-anchor="${horizontal?'middle':'end'}"`)
+ }
+}
+const allLines=()=>[...(G.lines||[]),...(G.line?[G.line]:[])];
+function setLine(i,line){
+ if(!custom){G.line=line;return}
+ const list=allLines()
+ if(i<0)list.push(line)
+ else if(line)list[i]=line
+ else list.splice(i,1)
+ G.line=list.pop()||null;G.lines=list
+}
+const layer=()=>G.layer||1;
+const allSets=()=>[...(G.sets||[]),{id:layer(),points:G.points,bends:G.bends}].sort((a,b)=>a.id-b.id)
+const inkFor=id=>['#2453ce','#9d3490','#a14907','#5840ad','#006d7c'][(id-1)%5]
+function selectSet(id,remove=false){
+ const list=allSets()
+ let selected=list.find(v=>v.id===id)
+ if(!selected)selected={id:list.at(-1).id+1,points:[],bends:null}
+ const others=list.filter(v=>v.id!==selected.id)
+ if(remove)selected=others.shift()||{id:1,points:[],bends:null}
+ G.sets=others;G.layer=selected.id;G.points=selected.points;G.bends=selected.bends
+}
+const gridFieldNames={xlabel:'Horizontal label',ylabel:'Vertical label',xmin:'X minimum',xmax:'X maximum',xstep:'X tick spacing',ymin:'Y minimum',ymax:'Y maximum',ystep:'Y tick spacing',precision:'Smallest step',x:'Horizontal value',y:'Vertical value'}
+function gridGroup(id,label,html){
+ return `<div id="gRow${id}" class="gridRow" aria-label="${label}">${html}</div>`
+}
+function settingsFields(keys){
+ return keys.map(k=>{
+  const label=gridFieldNames[k],v=escapeGrid(gridDraft[k])
+  if(mode!=='keyboard')return btn('field-'+k,`<small>${label}</small><strong>${v||'Blank'}</strong>`,'','gridField')
+  return `<label><small>${label}</small><input id="field-${k}" value="${v}" maxlength="18" autocomplete="off" spellcheck="false"></label>`
+ }).join('')
+}
+function gridPanel(kind){
+ const done=btn('applyGrid',kind==='axes'?'Apply axes':'Move cursor','','primary')
+ if(kind==='axes'||kind==='position'){
+  let body=kind==='axes'?gridGroup('X','Horizontal axis',settingsFields(['xlabel','xmin','xmax','xstep']))+
+   gridGroup('Y','Vertical axis',settingsFields(['ylabel','ymin','ymax','ystep']))+
+   gridGroup('Size','Movement',settingsFields(['precision'])+'<p>Step controls cursor movement and tap precision. Shift + arrow moves one tick.</p>'):
+   gridGroup('XY','Coordinates',settingsFields(['x','y']))
+  body+=`<p class="gridHelp">${kind==='axes'?'Use up to 100 major intervals per axis. ':''}You can also enter π, 2π or π/2.</p>`
+  return [kind==='axes'?'Axes & precision':'Move to a position',body+'<div role="alert" id="gridError"></div>'+pair(btn('dismiss','Cancel'),done)]
+ }
+ if(kind==='field'){
+  const type=fieldKey.endsWith('label')
+  const rows=type?['abcdef','ghijkl','mnopqr','stuvwx','yz ()/','123450','6789−.']:['12345','67890','-.π/']
+  const keys=rows.map((r,i)=>{
+   const text=upperPad?r.toUpperCase():r
+   return gridGroup(i,[...text].join(' '),[...text].map(c=>btn('gkey'+c.codePointAt(0),c===' '?'␣':c,c===' '?'Space':c)).join(''))
+  }).join('')
+  return [gridFieldNames[fieldKey],`<output id="gValue" aria-live="polite">${escapeGrid(fieldValue)}</output>`+keys+gridGroup('Edit','Edit field',btn('gDelete','Delete')+btn('gClear','Clear')+(type?btn('gCase',upperPad?'abc':'ABC'):''))+btn('gKeep','Keep field','','primary foot')]
+ }
+ if(kind==='layers'){
+  const sets=allSets()
+  const items=sets.map(v=>btn('layer-'+v.id,`<i style="background:${inkFor(v.id)}"></i> Set ${v.id} · ${v.points.length} points${v.bends?' · Curve':''}${v.id===layer()?' · Active':''}`,'','setChoice')).join('')
+  return ['Points & curves',`<p class="lead">Each set has its own points and curve. Choose a set to work on it.</p>`+
+   btn('layer-new','+ New point set','','primary',sets.some(v=>!v.points.length)?'disabled':'')+items+
+   (G.points.length?btn('layer-remove','Remove set '+layer(),'','danger'):'')+btn('dismiss','Back to graph')]
+ }
+ if(kind==='lines'){
+  return ['Ruler lines','<p class="lead">Draw another line or adjust a saved line. Each line has its own pivot.</p>'+btn('line-new','+ New line','','primary')+
+   allLines().map((l,i)=>btn('line-'+i,`Edit line ${i+1}`+(prefs.read?' · pivot '+coord(l):''))).join('')+btn('dismiss','Back to graph')]
+ }
+}
+function openSettings(kind){
+ if(kind==='axes')gridDraft=cp(G.grid||defaults)
+ if(kind==='position')gridDraft={x:'',y:''}
+ showDialog(kind)
+ if(mode==='keyboard'&&['axes','position'].includes(kind))D.querySelector('input').select()
+}
+function gridAction(id){
+ if(activeDialog==='field'){
+  if(id==='gKeep'){
+   gridDraft[fieldKey]=fieldValue
+   return showDialog('precision' in gridDraft?'axes':'position')
+  }
+  if(id==='gCase'){upperPad=!upperPad;return showDialog('field')}
+  if(id==='gDelete')fieldValue=fieldValue.slice(0,-1)
+  if(id==='gClear')fieldValue=''
+  if(id.startsWith('gkey'))fieldValue=((replaceField?'':fieldValue)+String.fromCodePoint(+id.slice(4))).slice(0,18)
+  replaceField=false;$('gValue').textContent=fieldValue;resetScanner();return
+ }
+ if(id.startsWith('field-')){
+  fieldKey=id.slice(6);fieldValue=gridDraft[fieldKey];upperPad=false;replaceField=true
+  return showDialog('field')
+ }
+ if(id==='applyGrid'){
+  for(const el of D.querySelectorAll('input'))gridDraft[el.id.slice(6)]=el.value.trim()
+  const d=gridDraft,value=k=>parseUnit(d[k])
+  const warn=s=>{$('gridError').textContent=s;say(s)}
+  if(activeDialog==='position'){
+   if(![value('x'),value('y')].every(Number.isFinite))return warn('Enter both coordinates.')
+   if(value('x')<minX||value('x')>maxX||value('y')<minY||value('y')>maxY)return warn('Choose a position inside the axes.')
+   cur={x:value('x'),y:value('y')};closeDialog();$('surface').focus();return
+  }
+  for(const a of ['x','y']){
+   const lo=value(a+'min'),hi=value(a+'max'),major=value(a+'step')
+   if(![lo,hi,major].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6)||hi-lo<.00001)return warn('Enter increasing bounds between −1,000,000 and 1,000,000.')
+   if(!(major>0&&major<=hi-lo+1e-9&&(hi-lo)/major<=100.000001))return warn('Use a positive tick spacing that gives 1 to 100 intervals.')
+   const objects=[...allSets().flatMap(s=>s.points),...allLines()]
+   if(objects.some(p=>p[a]<lo-1e-9||p[a]>hi+1e-9))return warn('A point or pivot would be outside this range. Widen it or move the mark first.')
+  }
+  if(!(value('precision')>=.00001&&value('precision')<=Math.min(value('xmax')-value('xmin'),value('ymax')-value('ymin'))))return warn('Choose a step of at least 0.00001 that fits both axes.')
+  commit(()=>{G.grid=cp(d);syncAxes()})
+  changeTool('plot',true);closeDialog();$('surface').focus();return
+ }
+ if(id.startsWith('layer-')){
+  if(id==='layer-remove'&&activeDialog!=='removeSet')return showDialog('removeSet')
+  commit(()=>selectSet(id==='layer-remove'?layer():Number(id.slice(6)),id==='layer-remove'))
+  closeDialog();changeTool('plot',true);$('surface').focus();return
+ }
+ if(id.startsWith('line-')){
+  const i=id==='line-new'?-1:+id.slice(5)
+  closeDialog();changeTool('ruler',true)
+  lineIndex=i
+  if(i>=0){
+   const l=allLines()[i];cur=position(l);angle=l.a;turn=true;rulerOriginal=cp(l)
+  }
+  render();$('surface').focus();return
+ }
+}
 const source='https://www.cambridgeinternational.org/Images/526143-june-2024-question-paper-21.pdf#page=12';
 const initial=kind=>({kind,points:(kind==='warm'?[[1,5],[1.5,2],[2,1],[2.5,.8],[6,5]]:[]).map(([x,y],id)=>({id:id+1,x,y})),uid:6,bends:null,line:null});
 let G=initial(startKind),past=[],future=[],tool='plot',cur=startKind==='warm'?{x:3,y:2}:{x:0,y:0},picked=null,step=.1,index=0,view,zoom=0;
@@ -64,11 +260,12 @@ if(bridge){
  prefs.speed=bridge.pref.interval;prefs.contrast=bridge.pref.contrast;prefs.repeat=bridge.pref.guard;
  if(!bridge.example)document.querySelector('.question').hidden=true;
 }
+syncAxes();
 if(assessment)Object.defineProperty(prefs,'read',{value:false,writable:false,configurable:false});
 function persist(){
  if(bridge){
-  const img=G.points.length||G.line?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1068" height="650"><rect width="100%" height="100%" fill="white"/>'+graph(1068,650,true)+'</svg>'):'';
-  bridge.update({G,cur:onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs},img);
+  const img=G.grid||G.points.length||G.line||G.sets?.some(v=>v.points.length)?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1068" height="650"><rect width="100%" height="100%" fill="white"/>'+graph(1068,650,true)+'</svg>'):'';
+  bridge.update({G,cur:custom?position(cur):onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs},img);
   $('save').textContent='In your booklet';return
  }
  try{localStorage.setItem(STORE,JSON.stringify({G,cur:onGrid(cur),past:past.slice(-35),future:future.slice(-35),prefs}));saved=true}
@@ -90,7 +287,7 @@ function nearest(q){
  return points().sort((a,b)=>(a.x-q.x)**2+(a.y-q.y)**2-(b.x-q.x)**2-(b.y-q.y)**2)[0]
 }
 function resetDraft(){
- bend=cp(G.bends||{});index=0;bundo=[];bredo=[];turn=false;picked=null;angle=0;rulerOriginal=null;
+ lineIndex=-1;bend=cp(G.bends||{});index=0;bundo=[];bredo=[];turn=false;picked=null;angle=0;rulerOriginal=null;
 }
 function commit(change){
  past.push(cp(G));if(past.length>125)past.shift();future=[];change();persist();
@@ -101,7 +298,7 @@ function changeTool(t,force=false){
  if(t===tool&&!force)return;
  resetDraft();tool=t;
  if(t==='edit'&&G.points.length){const last=G.points[G.points.length-1],p=last.id>=6?last:nearest(cur);picked=p.id;cur=position(p)}
- if(t==='ruler'&&G.line){cur=position(G.line);angle=G.line.a;turn=true;rulerOriginal=cp(G.line)}
+ if(t==='ruler'&&G.line&&!custom){cur=position(G.line);angle=G.line.a;turn=true;rulerOriginal=cp(G.line)}
  if(t==='curve'&&G.points.length>1)centerSegment();
  render(true);say($('toolTitle').textContent+'. '+$('how').textContent)
 }
@@ -110,7 +307,7 @@ function centerSegment(){
  const a=pp[index],b=pp[index+1];if(!a||!b)return;
  cur={x:(a.x+b.x)/2,y:(a.y+b.y)/2+(bend[key(a,b)]||0)};
 }
-function onGrid(p){return {x:clamp(Math.round(p.x*10)/10,0,maxX),y:clamp(Math.round(p.y*10)/10,minY,maxY)}}
+function onGrid(p){if(custom)return {x:snapAxis(p.x,'x'),y:snapAxis(p.y,'y')};return {x:clamp(Math.round(p.x*10)/10,0,maxX),y:clamp(Math.round(p.y*10)/10,minY,maxY)}}
 function undo(redo=false){
  let f=redo?future:past,t=redo?past:future;
  if(tool==='curve'&&(redo?bredo:bundo).length){
@@ -118,7 +315,7 @@ function undo(redo=false){
   const rec=(redo?bredo:bundo).pop();index=rec.index;bend=rec.bend;centerSegment();render();toast(redo?'Bend restored':'Bend undone');return;
  }
  if(!f.length){toast(redo?'Nothing to redo':'Nothing to undo');return}
- const old=G;t.push(cp(G));G=f.pop();
+ const old=G;t.push(cp(G));G=f.pop();syncAxes();
  const moved=G.points.find(p=>old.points.some(o=>o.id===p.id&&!same(o,p)));
  const formerlyMissing=G.points.find(p=>!old.points.some(o=>o.id===p.id));
  const disappeared=old.points.find(p=>!G.points.some(o=>o.id===p.id));
@@ -144,7 +341,7 @@ function movePoint(){
  const p=find();if(!p)return changeTool('plot');
  if(G.points.some(q=>q.id!==picked&&same(q,cur)))return toast('Choose an empty position.');
  if(!same(p,cur))commit(()=>{
-  if(G.line&&same(G.line,p))Object.assign(G.line,cur);
+  if(!custom&&G.line&&same(G.line,p))Object.assign(G.line,cur);
   Object.assign(p,cur)
  });
  else return changeTool('plot',true);
@@ -169,14 +366,14 @@ function nudge(dir,big=false){
   if(G.points.length<2)return;
   const pp=points(),len=pp.length-1;
   if(dx){index=(index+dx+len)%len;centerSegment();render();say('Section '+(index+1)+' of '+len);return}
-  const k=key(pp[index],pp[index+1]);bendTo((bend[k]||0)+dy*(big?.25:.05));return
+  const k=key(pp[index],pp[index+1]);bendTo((bend[k]||0)+dy*(big?.25:.05)*(custom?gridValue('ystep'):1));return
  }
  if(tool==='ruler'&&turn){
   rotate((dy*10-dx)*(big?5:1));return;
  }
  if(tool==='edit'&&!find())return;
- const by=big?1:step;
- const next=onGrid({x:cur.x+dx*by,y:cur.y+dy*by});
+ const by=big?(custom?gridValue(dx?'xstep':'ystep'):1):step;
+ const next=custom?{x:moveAxis(cur.x,'x',dx*by),y:moveAxis(cur.y,'y',dy*by)}:onGrid({x:cur.x+dx*by,y:cur.y+dy*by});
  if(same(next,cur)){toast('Edge of the grid');return}
  if(mode==='two'&&tool==='edit'&&!scanGroup){editDir=dir;scanName=dir}
  cur=next;render();say(prefs.read?'Cursor '+coord(cur):dir)
@@ -198,7 +395,7 @@ function confirm(){
  if(!turn){
   turn=true;render();say('Pivot set. Rotate the ruler, then draw the line.');return
  }
- commit(()=>G.line={...cur,a:angle});changeTool('plot');toast('Line drawn. Choose Ruler to edit it.')
+ commit(()=>setLine(lineIndex,{...cur,a:angle}));changeTool('plot');toast('Line drawn. Choose Ruler to edit it.')
 }
 function discard(){
  if(tool==='edit'&&find()&&!same(cur,find())){cur=position(find());render();return}
@@ -211,13 +408,13 @@ function discard(){
 const svgText=(x,y,txt,opts='')=>`<text x="${x}" y="${y}" ${opts}>${txt}</text>`;
 function graph(w,h,exporting=false){
  const z=exporting?1:levels[zoom],tiny=w<540;
- const ml=tiny?31:50,mt=tiny?26:35,mr=tiny?26:40,mb=tiny?28:33;
+ const ml=custom?Math.min(w*.25,Math.max(tiny?40:52,Math.max(...[minY,maxY,gridValue('ystep')].map(n=>asTick(n,'y').length))*(tiny?7:9)+12)):tiny?31:50,mt=tiny?26:35,mr=tiny?26:40,mb=custom?(tiny?46:55):tiny?28:33;
  const gw=w-ml-mr,gh=h-mt-mb,r=ml+gw,b=mt+gh;
- const sx=gw*z/maxX,sy=gh*z/(maxY-minY);
- let x0=0,y0=minY;
+ const sx=gw*z/(maxX-minX),sy=gh*z/(maxY-minY);
+ let x0=minX,y0=minY;
  if(z!==1){
-  const ow=maxX/z,oh=(maxY-minY)/z;
-  const left=clamp(cur.x-ow*.85,0,maxX-ow),right=clamp(cur.x-ow*.15,0,maxX-ow);
+  const ow=(maxX-minX)/z,oh=(maxY-minY)/z;
+  const left=clamp(cur.x-ow*.85,minX,maxX-ow),right=clamp(cur.x-ow*.15,minX,maxX-ow);
   const bottom=clamp(cur.y-oh*.85,minY,maxY-oh),top=clamp(cur.y-oh*.15,minY,maxY-oh);
   x0=clamp(view&&view.z===z?view.x0:cur.x-ow*.5,left,right);
   y0=clamp(view&&view.z===z?view.y0:cur.y-oh*.5,bottom,top);
@@ -225,13 +422,19 @@ function graph(w,h,exporting=false){
  const X=x=>ml+(x-x0)*sx,Y=y=>b-(y-y0)*sy;
  if(!exporting)view={x0,y0,sx,sy,X,Y,l:ml,r,t:mt,b,z};
  const dark=prefs.contrast&&!exporting;
- const blue=dark?'#001eab':'#2856d7',navy='#182b49',amber=dark?'#aa3601':'#e75a0a',teal='#007763',font=tiny?12:15;
+ const blue=custom?inkFor(layer()):dark?'#001eab':'#2856d7',navy='#182b49',amber=dark?'#aa3601':'#e75a0a',teal='#007763',font=tiny?12:15;
  const xy=p=>`${X(p.x)} ${Y(p.y)}`;
  const line=(x1,y1,x2,y2,attrs='')=>`<path d="M${x1} ${y1}L${x2} ${y2}" ${attrs}/>`;
  const circle=(x,y,rad,attrs)=>`<circle cx="${x}" cy="${y}" r="${rad}" ${attrs}/>`;
  let s=`<defs><clipPath id="paperClip"><rect x="${ml-.75}" y="${mt-.75}" width="${gw+1.5}" height="${gh+1.5}"/></clipPath></defs><g font-family="Segoe UI,Arial,sans-serif" font-size="${font}" font-weight="530" fill="${navy}">`;
  let paths=['','',''],ticks='',labels='';
- const axis=clamp(Y(0),mt,b);
+ const axis=clamp(Y(0),mt,b),verticalAxis=clamp(X(0),ml,r);
+ if(custom){
+  const a={paths,labels:'',ticks:'',left:ml,right:r,top:mt,bottom:b}
+  drawTicks(a,'x',X,ml,r,axis,font)
+  drawTicks(a,'y',Y,mt,b,verticalAxis,font)
+  ticks=a.ticks;labels=a.labels
+ }else{
  for(let i=0;i<=maxX*10;i++){
   let x=X(i/10);if(x<ml-.1||x>r+.1)continue;
   const major=i%10===0;paths[major?2:i%5===0?1:0]+=`M${x} ${mt}V${b}`;
@@ -248,19 +451,38 @@ function graph(w,h,exporting=false){
    labels+=svgText(ml-10,y+font*.35,fmt(i/10),'text-anchor="end"')
   }
  }
+ }
  const colors=dark?['#c9d6eb','#9db5ce','#617ca5']:['#e0e8f5','#c7d6eb','#a7bfdf'];
  s+=`<rect x="${ml}" y="${mt}" width="${gw}" height="${gh}" fill="${dark?'#fff':'#fcfdff'}"/>`;
  paths.forEach((p,i)=>s+=`<path d="${p}" stroke="${colors[i]}" stroke-width="${i===2?1.15:.85}" fill="none"/>`);
  s+=`<rect x="${ml}" y="${mt}" width="${gw}" height="${gh}" stroke="${colors[2]}" fill="none"/>
- <path d="M${ml} ${b}V${mt-10}M${ml} ${axis}H${r+11}${ticks}" fill="none" stroke="${navy}" stroke-width="1.7"/>
- <path d="M${ml} ${mt-14}l-4 9h8zM${r+14} ${axis}l-9 -4v8z"/>${labels}
- ${svgText(ml+(tiny?9:12),mt-10,'y','font-family="Cambria,serif" font-size="'+(font+5)+'" font-style="italic" text-anchor="middle"')}
+ <path d="M${verticalAxis} ${b}V${mt-10}M${ml} ${axis}H${r+11}${ticks}" fill="none" stroke="${navy}" stroke-width="1.7"/>
+ <path d="M${verticalAxis} ${mt-14}l-4 9h8zM${r+14} ${axis}l-9 -4v8z"/>${labels}`;
+ if(custom){
+  const axisLabel='text-anchor="middle" font-size="'+(font+2)+'" font-weight="650"'
+  const yName=(G.grid||defaults).ylabel,half=yName.length*(font+2)*.34+12
+  const labelX=verticalAxis+half*2<r?verticalAxis+half:verticalAxis-half
+  s+=svgText(clamp(labelX,half,w-half),mt-10,escapeGrid(yName),axisLabel)
+  s+=svgText((ml+r)/2,h-7,escapeGrid((G.grid||defaults).xlabel),axisLabel)
+ }else s+=`${svgText(ml+(tiny?9:12),mt-10,'y','font-family="Cambria,serif" font-size="'+(font+5)+'" font-style="italic" text-anchor="middle"')}
  ${svgText(r+(tiny?18:23),axis+5,'x','font-family="Cambria,serif" font-size="'+(font+5)+'" font-style="italic" text-anchor="middle"')}`;
  const pp=points(),editing=!exporting&&tool==='edit',shaping=!exporting&&tool==='curve'&&pp.length>=2,rotating=!exporting&&tool==='ruler'&&turn;
  const cc=shaping?bend:G.bends;
  const active=editing&&find()&&!same(cur,find());
  const px=X(cur.x),py=Y(cur.y);
  s+='<g clip-path="url(#paperClip)">';
+ for(const set of G.sets||[]){
+  const pts=set.points.slice().sort((a,b)=>a.x-b.x||a.y-b.y)
+  const tint=inkFor(set.id)
+  pts.forEach((p,i)=>{
+   const a=pts[i-1]
+   if(a&&set.bends){
+    const ctrl={x:(p.x+a.x)/2,y:(p.y+a.y)/2+2*(set.bends[key(a,p)]||0)}
+    s+='<path d="M'+xy(a)+'Q'+xy(ctrl)+' '+xy(p)+'" fill="none" stroke="'+tint+'" stroke-width="2.7"/>'
+   }
+   s+=circle(X(p.x),Y(p.y),tiny?4:5,'fill="'+tint+'" stroke="white" stroke-width="1.4"')
+  })
+ }
  if(cc){
   for(let i=0;i<pp.length-1;i++){
    const a=pp[i],o=pp[i+1],d=cc[key(a,o)]||0,ctrl={x:(a.x+o.x)/2,y:(a.y+o.y)/2+2*d};
@@ -268,25 +490,27 @@ function graph(w,h,exporting=false){
    s+=`<path d="M${xy(a)}Q${xy(ctrl)} ${xy(o)}" stroke="${sel?amber:blue}" stroke-width="${sel?4:2.7}" fill="none" stroke-linecap="round" ${shaping&&!sel?'opacity=".74"':''}/>`;
   }
  }
- function rule(p,preview){
+ function rule(p,preview,i=0){
   let rad=p.a*Math.PI/180,deg=-Math.atan2(Math.sin(rad)*sy,Math.cos(rad)*sx)*180/Math.PI;
-  const dist=Math.ceil(Math.hypot(w,h));
-  let html=`<g transform="translate(${X(p.x)},${Y(p.y)}) rotate(${deg})">`;
+  const dist=Math.ceil(Math.hypot(w,h)*z);
+  let html=`<g data-mark="${preview?'preview':'line'}" transform="translate(${X(p.x)},${Y(p.y)}) rotate(${deg})">`;
   if(preview){
    html+=`<rect x="${-dist}" width="${dist*2}" y="-32" height="32" fill="#ffc355" fill-opacity=".28" stroke="#995818" stroke-opacity=".55"/>`;
    let marks='';for(let j=-Math.ceil(dist/7);j<=dist/7;j++)marks+=`M${j*7} -32v${j%10===0?17:j%5===0?12:6}`;
    html+=`<path d="${marks}" stroke="#893f10" stroke-width="1" opacity=".75"/>`;
   }
-  return html+line(-dist,0,dist,0,`stroke="${preview?'#ad4a09':teal}" stroke-width="2.5" ${preview?'stroke-dasharray="9 4"':''}`)+'</g>'
+  return html+line(-dist,0,dist,0,`stroke="${preview?'#ad4a09':i%2?'#783d96':teal}" stroke-width="2.5" ${preview?'stroke-dasharray="9 4"':''}`)+'</g>'
  }
- if(G.line&&(!rotating&&tool!=='ruler'||exporting))s+=rule(G.line,false);
+ allLines().forEach((l,i)=>{
+  if(exporting||tool!=='ruler'||custom&&i!==lineIndex)s+=rule(l,false,i)
+ })
  if(rotating)s+=rule({...cur,a:angle},true);
  if(glide&&!exporting&&glide.phase<4){
  const vertical=glide.phase<2;
  s+=line(vertical?px:ml,vertical?mt:py,vertical?px:r,vertical?b:py,'stroke="#dd5909" stroke-width="2.4" opacity=".85"');
  }else if(!exporting&&!shaping&&!rotating){
   const attrs=`stroke="${amber}" stroke-width="1.7" stroke-dasharray="6 4" opacity=".95"`;
-  s+=line(ml,py,px,py,attrs)+line(px,axis,px,py,attrs);
+  s+=line(verticalAxis,py,px,py,attrs)+line(px,axis,px,py,attrs);
   if(active)s+=line(X(find().x),Y(find().y),px,py,`stroke="${blue}" stroke-width="2" stroke-dasharray="3 4"`);
  }
  s+='</g>';
@@ -304,7 +528,7 @@ function graph(w,h,exporting=false){
   s+=`<path d="M${px-16} ${py}h10m12 0h10M${px} ${py-16}v10m0 12v10" stroke="${amber}" stroke-width="2.2" stroke-linecap="round"/>`;
   if(prefs.read&&!shaping&&!rotating){
    const txt=coord(cur),cw=txt.length*(tiny?7:8.3)+18,ch=tiny?25:29;
-   let lx=px+cw+21>w?px-cw-13:px+14;
+   let lx=clamp(px+cw+21>w?px-cw-13:px+14,2,w-cw-2);
    let ly=py-ch-9<2?py+10:py-ch-10;
    s+=`<rect x="${lx}" y="${ly}" width="${cw}" height="${ch}" rx="7" fill="${navy}"/>${svgText(lx+cw/2,ly+ch/2+5,txt,`fill="white" text-anchor="middle" font-size="${tiny?13:15}" font-weight="600"`)}`;
   }
@@ -356,12 +580,12 @@ function panel(){
  }
  if(rr&&!turn){
   title='Set pivot';how='Move with WASD or press Q to jump to a dot. Press Space to set the pivot.';act='Set pivot';ico='plot';
-  small=pair(btn('next',ic('next',18)+'Next point','','',G.points.length?'':'disabled'),G.line?remove:btn('cancel','Cancel'));
+  small=pair(btn('next',ic('next',18)+'Next point','','',G.points.length?'':'disabled'),(custom?lineIndex>=0:G.line)?remove:btn('cancel','Cancel'));
  }
  if(rot){
   title='Turn ruler';how='A / D turns 1° and W / S turns 10°. Press Space to draw along the ruler.';act='Draw line';ico='ruler';
   d=['Turn left 10 degrees','Turn left 1 degree','Turn right 1 degree','Turn right 10 degrees'];
-  small=pair(btn('pivot','Move pivot'),G.line?remove:btn('cancel','Cancel'));
+  small=pair(btn('pivot','Move pivot'),(custom?lineIndex>=0:G.line)?remove:btn('cancel','Cancel'));
  }
  if(none){title=ee?'No points yet':'Add more points';how=ee?'You can edit a point after placing it on the grid.':'Place at least two points before shaping a curve.';act='Go to Plot';ico='plot';extra='';small=''}
  if(mode!=='keyboard'&&!none){
@@ -370,9 +594,9 @@ function panel(){
  }
  $('toolTitle').textContent=title;
  $('how').textContent=how;
- $('read').innerHTML=none?'':cc?`Section ${index+1} of ${G.points.length-1}`:prefs.read?`<span><b>x</b> ${cur.x.toFixed(1)}</span> <span><b>y</b> ${cur.y.toFixed(1).replace('-','−')}</span>`:'';
+ $('read').innerHTML=none?'':cc?`Section ${index+1} of ${G.points.length-1}`:prefs.read&&custom?`<span><b>${escapeGrid((G.grid||defaults).xlabel)}</b> ${asTick(cur.x,'x')}</span><span><b>${escapeGrid((G.grid||defaults).ylabel)}</b> ${asTick(cur.y,'y')}</span>`:prefs.read?`<span><b>x</b> ${cur.x.toFixed(1)}</span> <span><b>y</b> ${cur.y.toFixed(1).replace('-','−')}</span>`:'';
  let mid=none?'':`<div class="pad">${direction('up',d[0],'n')}${direction('left',d[1],'w')}<div class="c">${ic(cc?'curve':rr?'ruler':'plot')}</div>${direction('right',d[2],'e')}${direction('down',d[3],'s')}</div>`;
- let stepper=placing&&!none?`<div class="stepLine"><span>Step size</span><div class="seg" aria-label="Step size" role="group">${[.1,.5,1].map((n,i)=>btn('step'+i,n,'Step by '+n,'',`aria-pressed="${step===n}"`)).join('')}</div></div>`:'';
+ let stepper=placing&&!none?`<div class="stepLine"><span>Step size</span><div class="seg" aria-label="Step size" role="group">${graphSteps().map((n,i)=>btn('step'+i,n,'Step by '+n,'',`aria-pressed="${step===n}"`)).join('')}</div></div>`:'';
  if(ee||rr)stepper=stepper.replace('Step size','Step');
  const glideBtn=mode==='two'&&glideEnabled&&placing&&!none?btn('glideStart',ic('plot')+'Glide','Glide','glideBtn'):'';
  const action=btn('action',ic(ico)+act+(ee?'':'<kbd>Space</kbd>'),act,'primary');
@@ -380,7 +604,7 @@ function panel(){
   const el=$(id);
   if(el._html!==html){el.innerHTML=html;el._html=html}
  }
- $('short').innerHTML=cc?'<span><kbd>A D</kbd> Section</span><span><kbd>W S</kbd> Bend</span><span><kbd>Esc</kbd> Cancel</span>':rot?'<span><kbd>A D</kbd> Turn 1°</span><span><kbd>W S</kbd> Turn 10°</span><span><kbd>Esc</kbd> Back</span>':`<span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> + move 1 unit</span><span><kbd>${ee||rr?'Q':'Space'}</kbd> ${ee||rr?'Next point':'Place point'}</span>`;
+ $('short').innerHTML=cc?'<span><kbd>A D</kbd> Section</span><span><kbd>W S</kbd> Bend</span><span><kbd>Esc</kbd> Cancel</span>':rot?'<span><kbd>A D</kbd> Turn 1°</span><span><kbd>W S</kbd> Turn 10°</span><span><kbd>Esc</kbd> Back</span>':`<span><kbd>W A S D</kbd> Move</span><span><kbd>Shift</kbd> + move ${custom?'one tick':'1 unit'}</span><span><kbd>${ee||rr?'Q':'Space'}</kbd> ${ee||rr?'Next point':'Place point'}</span>`;
 }
 if(exam){
  document.title='O Level 4024/21 · Q8(a) · Plotdesk';
@@ -432,11 +656,17 @@ function render(rebuild=false){
   $('missing').textContent=answers.length===1?fmt(answers[0].y):'?';
   $('missing').setAttribute('aria-label',answers.length===1?'Your value '+fmt(answers[0].y):'Place one point at x = 5');
  }else $('prompt').innerHTML=(G.kind==='warm'?'Add the missing points.':'Plot the eight points.')+' Shape the curve and draw a tangent at <span style="white-space:nowrap"><span class="math">x</span> = 4.</span>';
- $('count').textContent=G.points.length+(G.points.length===1?' point':' points');
+ const total=custom?allSets().reduce((n,s)=>n+s.points.length,0):G.points.length
+ $('count').textContent=total+(total===1?' point':' points');
  $('fit').textContent=levels[zoom]*100+'%';
  $('out').disabled=zoom===0;$('in').disabled=zoom===levels.length-1;
  $('undo').disabled=!past.length&&!bundo.length;$('redo').disabled=!future.length&&!bredo.length;
  for(let t of Object.keys(tools))$(t).setAttribute('aria-pressed',t===tool);
+ if(custom){
+  $('layers').textContent='Set '+layer()+' · Curves'
+  $('lines').textContent='Lines ('+allLines().length+')'
+  if($('position'))$('position').disabled=tool==='curve'||tool==='ruler'&&turn||tool==='edit'&&!find()
+ }
  panel();draw();
  if(focused&&$(focused)&&!$(focused).disabled&&focused!==document.activeElement.id&&!activeDialog)$(focused).focus({preventScroll:true});
  updateScan();
@@ -462,6 +692,11 @@ function route(id){
  if(justPlaced){justPlaced=false;resetScanner()}
  if(id==="glideStart")return startGlide();
  if(activeDialog)return dialogAction(id);
+ if(custom&&['axes','layers','lines','position'].includes(id)){
+  if(id==='position'&&assessment)return
+  if(id!=='position'&&hasDraft()){pending=id;return showDialog('pending')}
+  return openSettings(id)
+ }
  if(bridge&&['finish','activity','goHome'].includes(id)){
   if(hasDraft()){pending='finish';return showDialog('pending')}
   persist();bridge.close();return
@@ -471,9 +706,10 @@ function route(id){
  if(Object.keys(tools).includes(id)){
   if(tool==='curve'&&id!=='curve'&&!bundo.length)cur=onGrid(cur);
   if((tool==='curve'&&bundo.length||tool==='edit'&&hasDraft()||tool==='ruler'&&hasDraft())&&id!==tool){pending=id;return showDialog('pending')}
+  if(custom&&id==='ruler'&&G.line&&tool!=='ruler')return openSettings('lines')
   return changeTool(id)
  }
- if(id.startsWith('step')){step=[.1,.5,1][+id.slice(-1)];render();say('Step '+step);return}
+ if(id.startsWith('step')){step=graphSteps()[+id.slice(-1)];render();say('Step '+step);return}
  switch(id){
   case 'answer':if(manualTable)showDialog('answer');return;
   case 'activity':case 'inputs':case 'guide':return showDialog(id);
@@ -488,7 +724,7 @@ function route(id){
   case 'flat':return bendTo(0);
   case 'remove':
    if(tool==='edit')return removePoint();
-   commit(()=>{if(tool==='curve')G.bends=null;else G.line=null});
+   commit(()=>{if(tool==='curve')G.bends=null;else if(custom)setLine(lineIndex,null);else G.line=null});
    cur=onGrid(cur);changeTool('plot');toast('Removed. Undo to restore.');return;
   case 'cancel':cur=onGrid(cur);return changeTool('plot');
   case 'out':case 'in':case 'fit':zoom=id==='fit'?0:clamp(zoom+(id==='out'?-1:1),0,levels.length-1);render();return
@@ -503,6 +739,14 @@ new ResizeObserver(draw).observe($('surface'));
 
 
 const D=$('modal');
+if(custom){
+ const group=document.createElement('div')
+ group.id='graphOptions';group.className='group'
+ group.setAttribute('aria-label','Axes and drawings')
+ group.innerHTML=btn('axes','Axes & step')+btn('layers','Points & curves')+btn('lines','Lines')+(!assessment?btn('position','Move to…'):'')
+ $('surface').before(group)
+ document.body.classList.add('blankGraph')
+}
 // The table is a separate response. Never infer its contents from a point.
 let answerDraft='';
 const numberPattern=/^-?(?:\d+\.?\d*|\.\d+)$/;
@@ -544,6 +788,13 @@ function showDialog(type){
  activeDialog=type;
  let title='',html='';
  const end=btn('dismiss','Done','','primary foot');
+ if(custom&&['axes','layers','lines','position','field'].includes(type)){
+  ;[title,html]=gridPanel(type)
+ }
+ if(type==='removeSet'){
+  title='Remove set '+layer()+'?'
+  html='<p class="lead">This removes the points and curve from this set.</p>'+pair(btn('dismiss','Cancel'),btn('layer-remove','Remove','', 'danger'))
+ }
  if(type==='answer'){
   title='Table value at x = 5';
   answerDraft=tableValue();html=numberPad()
@@ -605,6 +856,14 @@ function showDialog(type){
   title='Graph controls';
   html='<p class="lead">Move with arrows or WASD. Space places a point. Edit moves a point. Curve bends each section. Ruler places a straight line. Choose Keep &amp; return to add the graph to your answer.</p>'+end;
  }
+ if(type==='guide'&&custom){
+  const controls=mode==='keyboard'?'Move with arrows or WASD. Hold Shift to move by one tick. Press Space to confirm.':mode==='two'?'Space goes to the next option. Enter selects. After placing a point, Enter edits it and Space continues plotting.':'Wait for the highlight and press Space to select. Choose the highlighted row first, then a key.'
+  html='<p class="lead">'+controls+'</p>'+
+   '<h3>Axes &amp; step</h3><p>Name each axis, set the range and tick spacing, then choose the smallest movement. Use π or pi for multiples of π.</p>'+
+   '<h3>Points and curves</h3><p>Choose Plot to place points. Edit moves a point. Curve bends one section at a time. Open the set menu to start a separate curve or return to an earlier one.</p>'+
+   '<h3>Ruler lines</h3><p>Set a pivot, turn the ruler and draw. Lines lets you add another line or edit one you drew. Each line keeps its own pivot.</p>'+
+   '<p>Choose Keep &amp; return to add the graph to your answer.</p>'+end
+ }
  if(type==='pending'){
   title='Keep your change?';
   const name=tool==='curve'?'curve':tool==='edit'?'move':'line';
@@ -637,6 +896,7 @@ function closeDialog(){
 }
 function dialogAction(id){
  if(id==='xclose'||id==='dismiss')return closeDialog();
+ if(custom&&['axes','layers','lines','position','field','removeSet'].includes(activeDialog))return gridAction(id)
  if(activeDialog==='answer')return enterValue(id);
  if(id==='enterTable'&&manualTable)return showDialog('answer');
  if(id==='leaveNow'&&activeDialog==='leave'){
@@ -715,7 +975,30 @@ function stopGlide(restore=true){
  $('toolsBody').inert=false;$('tabs').inert=false;
  scanName='';scanGroup='';scanPos=0;render()
 }
-function glideStage(phase){
+// Narrow a large grid by at most ten bands per scan, without enumerating every grid point.
+function scanRange(axis,range){
+ const g=glide,{size,value}=stops(axis)
+ const [start,end]=range||[0,size]
+ const stride=Math.ceil((end-start+1)/10)
+ g.phase=(axis==='x'?0:2)+(stride===1?1:0)
+ g.j=0;g.span=[start,end];g.stride=stride;g.origin=position(cur)
+ g.seq=[];const captions=[]
+ for(let j=start;j<=end;j+=stride){
+  const last=Math.min(j+stride-1,end)
+  g.seq.push(value(j))
+  captions.push(prefs.read?asTick(value(j),axis)+(last===j?'':' … '+asTick(value(last),axis)):'•')
+ }
+ const back=g.back.length?'Back':'Cancel'
+ g.seq.push(back);captions.push(back)
+ const title=(axis==='x'?'Column':'Row')+(stride===1?' · Choose a position':' · Choose a band')
+ glideBox.innerHTML='<div class="between"><h2>'+title+'</h2><strong id="glideRead"></strong></div>'+
+  '<p class="sub">Enter locks the highlight. Space advances.</p><div class="choices ranges">'+
+  captions.map((c,i)=>btn('glideChoice'+i,c,'','','data-option="'+i+'"')).join('')+'</div>'+
+  pair(btn('glideNext','Space · Next'),btn('glideLock','Enter · Lock'),'')
+ updateGlide()
+}
+function glideStage(phase,range){
+ if(custom&&G.grid&&phase<4)return scanRange(phase<2?'x':'y',range)
  const a=phase<2?'x':'y',base=Math.floor(cur[a]);
  if(phase%2&&base===(a==='x'?maxX:maxY))phase++;
  glide.phase=phase;glide.j=0;
@@ -730,7 +1013,7 @@ function glideStage(phase){
   glide.seq.push(phase===0?'Cancel':'Back');
  }
  glide.origin=position(cur);
- const tags=['X','X · 0.1','Y','Y · 0.1','Check'];
+ const tags=custom&&G.grid?['X','Column','Y','Row','Check']:['X','X · 0.1','Y','Y · 0.1','Check'];
  glideBox.innerHTML=`<div class="progression">${tags.map((t,i)=>`<span class="${i===phase?'current':i<phase?'locked':''}">${i<phase?'✓ ':''}${t}</span>`).join('')}</div>
  <div><div class="between"><h2>${title}</h2><strong id="glideRead"></strong></div><p class="sub">${desc}</p></div>
  <div class="choices ${final?'checkStep':''}">${glide.seq.map((v,i)=>btn('glideChoice'+i,typeof v==='number'?(prefs.read?(fine?v.toFixed(1):fmt(v)):'•'):v,'',typeof v==='string'&&!final?'backGlide':'',`data-option="${i}"`)).join('')}</div>
@@ -746,7 +1029,7 @@ function updateGlide(){
  const active=$('glideChoice'+g.j);
  glideBox.querySelectorAll('[data-option]').forEach(b=>b.classList.toggle('chosen',b===active));
  $('glideRead').textContent=prefs.read?coord(cur):'';
- const choice=typeof v==='number'?prefs.read?v.toFixed(g.phase%2):'Lock here':v;
+ const choice=typeof v==='number'?prefs.read?custom&&G.grid?asTick(v,g.phase<2?'x':'y'):v.toFixed(g.phase%2):'Lock here':v;
  $('scanbar').innerHTML=`<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> ${choice}</span><b>${final?'Waiting for you':'Glide · '+prefs.speed/1000+' s'}</b><span class="compact">Esc to cancel</span>`;
  draw();
  say((final?'Review':g.phase<2?'Column':'Row')+' '+choice);
@@ -761,7 +1044,7 @@ function glideLock(){
  const g=glide,v=g.seq[g.j];
  if(v==='Cancel'){stopGlide();return}
  if(v==='Back'){
-  const prev=g.back.pop();cur=prev.cur;glideStage(prev.phase);return
+  const prev=g.back.pop();cur=prev.cur;glideStage(prev.phase,prev.span);return
  }
  if(g.phase===4){
   if(v==='Change x'||v==='Change y'){g.back=[{phase:4,cur:position(cur)}];glideStage(v==='Change x'?0:2);return}
@@ -769,6 +1052,12 @@ function glideLock(){
    toast('That position is occupied. Choose Change x or Change y.');glide.j=1;updateGlide();return
   }
   stopGlide(false);confirm();resetScanner();return
+ }
+ if(custom&&G.grid){
+  g.back.push({phase:g.phase,cur:g.origin,span:g.span})
+  const start=g.span[0]+g.j*g.stride,end=Math.min(start+g.stride-1,g.span[1])
+  if(end>start)return glideStage(g.phase,[start,end])
+  return glideStage(g.phase<2&&g.back[0].phase!==4?2:4)
  }
  g.back.push({phase:g.phase,cur:g.origin});
  const phase=g.phase;
@@ -797,8 +1086,13 @@ window.addEventListener('blur',()=>{stopHold();clearTimeout(glideTimer)});
 window.addEventListener('focus',()=>{if(glide)updateGlide()});
 
 
-const groups=()=>[['toolsBody','Controls'],['tabs','Tools'],...(manualTable?[['answer','Table value']]:[]),['history','History & zoom'],['session','Settings & finish'],['activity','Exercise']];
+const groups=()=>[['toolsBody','Controls'],['tabs','Tools'],...(custom?[['graphOptions','Axes and drawings']]:[]),...(manualTable?[['answer','Table value']]:[]),['history','History & zoom'],['session','Settings & finish'],['activity','Exercise']];
 function scanItems(){
+ if(custom&&['field','axes','position'].includes(activeDialog)){
+  if(scanGroup&&$(scanGroup))return [...$(scanGroup).querySelectorAll('button'),$(scanGroup)]
+  const options=[...D.querySelectorAll('.gridRow,button:not(.gridRow button)')].filter(el=>el.id!=='xclose'&&(!el.classList.contains('gridRow')||el.querySelector('button')))
+  return options.concat($('xclose'))
+ }
  if(activeDialog==='answer'){
   if(scanGroup)return [...$(scanGroup).querySelectorAll('button'),$(scanGroup)];
   return [...D.querySelectorAll('.digitRow'),$('saveValue'),$('erase'),$('dismiss')]
@@ -807,11 +1101,11 @@ function scanItems(){
  if(!scanGroup&&mode==='two'&&tool==='edit'&&find()){
   const dirs=['up','right','down','left'],i=dirs.indexOf(editDir);
   const first=i<0?[...dirs,'action']:[editDir,'action',...dirs.slice(i+1),...dirs.slice(0,i)];
-  return [...first,'next','glideStart','toolsBody','tabs','history','session','activity'].map($).filter(el=>el&&!el.disabled)
+  return [...first,'next','glideStart','toolsBody','tabs',...(custom?['graphOptions']:[]),'history','session','activity'].map($).filter(el=>el&&!el.disabled)
  }
  if(!scanGroup&&mode==='two'&&glideEnabled){
   let list=tool==='plot'?['glideStart','tabs','action','toolsBody']:tool==='edit'?['next','glideStart','toolsBody','action','tabs']:tool==='ruler'&&!turn?['next','action','glideStart','toolsBody','tabs']:['toolsBody','action','tabs'];
-  return [...list,'answer','history','session','activity'].map($).filter(el=>el&&!el.disabled)
+  return [...list,...(custom?['graphOptions']:[]),'answer','history','session','activity'].map($).filter(el=>el&&!el.disabled)
  }
  if(!scanGroup)return groups().map(([i])=>$(i));
  return [...$(scanGroup).querySelectorAll('button:not(:disabled)'),$(scanGroup)]
@@ -836,7 +1130,7 @@ function updateScan(){
  scanPos=(scanPos+list.length)%list.length;
  const el=list[scanPos];scanName=el.id;el.classList.add('scanning');
  let txt=el.id===scanGroup?'Back to groups':el.tagName==='BUTTON'?(el.getAttribute('aria-label')||el.textContent):el.getAttribute('aria-label')||groups().find(([i])=>el.id===i)?.[1];
- $('scanbar').innerHTML=(mode==='two'?'<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Select</span>':'<span><kbd>Space</kbd> Select</span>')+`<b> ${txt} </b><span class="compact">Esc for keyboard</span>`;
+ $('scanbar').innerHTML=(mode==='two'?'<span><kbd>Space</kbd> Next</span><span><kbd>Enter</kbd> Select</span>':'<span><kbd>Space</kbd> Select</span>')+`<b> ${escapeGrid(txt)} </b><span class="compact">Esc for keyboard</span>`;
  el.scrollIntoView({block:'nearest',inline:'nearest'});
  if(mode==='one'&&!document.hidden)scanTimer=setTimeout(()=>scanNext(1),prefs.speed)
 }
@@ -877,6 +1171,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),key=e.key,mod=e.metaKey||e.ctrlKey;
  if(e.altKey||e.target.closest?.('a'))return;
+ if(activeDialog&&e.target.tagName==='INPUT'){
+  if(key==='Enter'){e.preventDefault();gridAction('applyGrid')}
+  else if(key==='Escape'){e.preventDefault();closeDialog()}
+  return
+ }
  if(!e.repeat&&key!=='Shift')stopHold();
  if(glide){
   if(mod)return;
