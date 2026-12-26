@@ -129,7 +129,14 @@ function addText(c){
  const el=$('draft'),i=el.selectionStart,j=el.selectionEnd
  if(c==='del')el.setRangeText('',i===j?Math.max(i-1,0):i,j,'end')
  else if(el.value.length<2000)el.setRangeText(c,i,j,'end')
- resetScan()
+ if(pref.mode!=='two')return resetScan()
+ group=null
+ // Continue digits and fractions on the number rows. Repeated Delete stops at empty.
+ const keepNumbers=/^[0-9/]$/.test(c)||(c==='.'&&/\d/.test(el.value[i-1]))
+ highlight=null
+ if(c==='del'&&el.value)highlight=$('pop').querySelector('[data-act="eraseText"]')
+ else if(keepNumbers)highlight=$('pop').querySelector('[data-act="char:49"]')?.closest('[data-band]')
+ paintScan()
 }
 function resetTool(){
  resetCalc();resetDrawing()
@@ -303,7 +310,19 @@ async function review(){
    (book.pdf?(image?`<img class="pageImage" alt="Original page ${i+1}" src="${image}">`:'<p>Original page unavailable</p>'):`<p>${esc(givenText(item))}</p>`)+
    item.parts.map((a,j)=>`<h3>${esc(partLabel(a,j))}</h3>`+(response(a,image)||'<p>No response</p>')).join('')+'</article>'
  }
- popup('Answer booklet',`<p>Check the original questions and your working. Nothing is submitted automatically.</p><div class="cols">${btn('download','Save offline copy','primary')}${btn('print','Print / PDF')}</div><section id="reviewPages">${html}</section>`,'review',true)
+ const actions=`<div class="cols">${btn('download','Save offline copy','primary')}${btn('print','Print / PDF')}</div>`
+ const pages=`<section id="reviewPages">${html}</section>`
+ const navigation=`<div class="cols reviewNav">${btn('reviewNext','Next view ↓')}${btn('reviewPrev','Previous view ↑')}</div>`
+ popup('Answer booklet',pref.mode==='keyboard'
+  ?'<p>Check the original questions and your working. Nothing is submitted automatically.</p>'+actions+pages
+  :navigation+pages+actions,'review',true)
+}
+function moveReview(direction){
+ const pages=$('reviewPages')
+ // Overlap each view so a line split by the edge is readable on the next press.
+ pages.scrollTop+=direction*Math.max(1,Math.floor(pages.clientHeight*.8))
+ const end=pages.scrollHeight-pages.scrollTop-pages.clientHeight<1
+ $('alert').textContent=end?'End of booklet':pages.scrollTop===0?'Start of booklet':''
 }
 function output(id){
  const content=$('reviewPages').innerHTML
@@ -401,6 +420,7 @@ async function run(action){
  if(id==='math'||id==='graph')return openEditor(id)
  if(id==='explain')return editText('Your explanation',part().words||'',text=>{part().words=text;save();render()})
  if(id==='review')return review()
+ if(id==='reviewNext'||id==='reviewPrev')return moveReview(id==='reviewNext'?1:-1)
  if(id==='download'||id==='print')return output(id)
  if(accessAction(id,v,u))return
  if(calcAction(id,v,u))return

@@ -88,6 +88,15 @@ dialog{padding:22px;border-radius:18px;border:0;width:min(94vw,640px);color:inhe
 dialog::backdrop{background:#11254382}
 dialog .spread:first-child{margin-bottom:15px}
 dialog.review{width:min(97vw,980px)}
+dialog.review[open]:has(.reviewNav){display:flex;flex-direction:column;height:92dvh}
+.dialogbody:has(.reviewNav){grid-template-rows:auto minmax(0,1fr) auto;min-height:0;flex:1}
+.reviewNav+#reviewPages{overflow:auto;overflow-wrap:anywhere;padding:0 8px;scrollbar-gutter:stable}
+.review:has(.reviewNav) #alert{min-height:1.5em;margin:6px 0 0}
+@media(max-height:520px){
+ .review:has(.reviewNav)>.spread:first-child{margin-bottom:4px}
+ .review:has(.reviewNav) .dialogbody{gap:6px}
+ .review:has(.reviewNav) button{padding:4px;font-size:.9rem}
+}
 dialog .stack{gap:10px}
 .dialogbody{display:grid;gap:12px}
 textarea{resize:vertical;width:100%;min-height:82px}

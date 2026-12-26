@@ -5,11 +5,12 @@ const modeName=()=>({one:'One switch',two:'Two switches',keyboard:'Keyboard & to
 const keyName=k=>k===' '?'Space':k
 let group=null,highlight=null,rebind='',speech=null,stream=null,soundContext=null,levelTimer=null,caseUp=false
 function textPad(numbers=false){
- const lines=numbers?['12345','67890','-.']:['abcdef','ghijkl','mnopqr','stuvwx','yz.,?!','12345','67890','+-=()/']
+ const lines=numbers?['12345','67890','-.']:['abcdef','ghijkl','mnopqr','stuvwx','yz,?!','12345','67890.','/=+-()']
+ const space=band('Space or change case',btn('char:32','Space')+btn('caps',caseUp?'abc':'ABC'),'cols')
  return lines.map(x=>{
   const chars=caseUp?x.toUpperCase():x
-  return band([...chars].join(' '),[...chars].map(c=>btn('char:'+c.codePointAt(0),c)).join(''),'padline alpha')
- }).join('')+(numbers==='interval'?btn('char:8211','Interval –'):numbers?'':band('Space or change case',btn('char:32','Space')+btn('caps',caseUp?'abc':'ABC'),'cols'))
+  return (x==='12345'&&!numbers?space:'')+band([...chars].join(' '),[...chars].map(c=>btn('char:'+c.codePointAt(0),c)).join(''),'padline alpha')
+ }).join('')+(numbers==='interval'?btn('char:8211','Interval –'):'')
 }
 function controls(){
  rebind=''
@@ -31,7 +32,15 @@ function remap(e){
 window.addEventListener('keydown',remap,true)
 function eligible(el){return el&&!el.disabled&&!el.closest('[hidden]')&&el.getClientRects().length}
 function stops(){
- if(group&&eligible(group))return [...Array.from(group.querySelectorAll('button')).filter(eligible),group]
+ if(group&&eligible(group)){
+  const buttons=Array.from(group.querySelectorAll('button')).filter(eligible)
+  // Let a student place a mark without leaving Directions and scanning the entire desk.
+  if(pref.mode==='two'&&group.querySelector('[data-act="move:u"]')){
+   const place=$('rail').querySelector('[data-act="place"]')
+   if(eligible(place))buttons.push(place)
+  }
+  return [...buttons,group]
+ }
  group=null
  const roots=menu?[$('pop').querySelector('.dialogbody'),$('pop').querySelector('button[data-act=close]')]:
   [...$('catalogue').querySelectorAll('[data-band]'),$('rail'),$('tools'),$('deskActions'),$('question'),$('deskTitle'),$('catalogue').querySelector('.spread'),$('answer'),$('top')]
