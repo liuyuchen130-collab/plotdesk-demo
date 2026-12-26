@@ -348,8 +348,11 @@ function openEditor(type){
    save()
   },
   close(){
-   $('frame').src='about:blank';$('full').hidden=true;$('main').inert=false
+   $('full').hidden=true;$('main').inert=false
    document.querySelector('header').inert=false;window.paperBridge=null;if(clean)showCatalogue();else render()
+   // Route the very next switch press to the paper, even while the editor unloads.
+   if(pref.mode!=='keyboard')$('scan').focus({preventScroll:true})
+   $('frame').src='about:blank'
   }
  }
  $('context').textContent=questionTitle()+(clean?' · Keep & return to choose another tool':' · '+givenText(q()))
