@@ -43,7 +43,7 @@ function stops(){
 }
 function resetScan(){
  group=null;highlight=null
- if(!menu&&dataKinds.includes(tool)&&!showResults&&(replaceCell||part()[tool]?.rows[r]?.[col]?.endsWith('–')))highlight=$('rail').querySelector('.padline')
+ if(!menu&&dataKinds.includes(tool)&&!showResults&&(replaceCell||unfinishedBound(part()[tool]?.rows[r]?.[col])))highlight=$('rail').querySelector('.padline')
  paintScan()
 }
 function paintScan(){
@@ -113,7 +113,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='-'||k==='–'||k==='−'){
    e.preventDefault()
    const value=part()[tool].rows[r][col]
-   run(intervalCell(col)&&endpoint(value)&&(k==='–'||k==='-'&&!replaceCell)?'separator':'negative')
+   run(intervalCell(col)&&endpoint(value)&&(k==='–'||k==='-'&&!replaceCell)?'separator':'negative:typed')
   }
   else if(k==='Backspace'){e.preventDefault();run('delnum')}
   else if(k==='Enter'){e.preventDefault();run($('rail').querySelector('.pad button.primary')?.dataset.act||'advance')}

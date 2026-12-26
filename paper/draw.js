@@ -210,11 +210,10 @@ function drawAction(id,v,u){
  if(id==='ray')return saveArt(obj=>obj.side=(obj.side+1)%3)
  if(id==='filled')return saveArt(obj=>obj.filled[i]=!obj.filled[i])
  if(id==='keepNumber')return saveArt(()=>{})
- if(id==='bound')return editText('Set '+v,String(d[v]),s=>{
+ if(id==='bound')return editText('Set '+v,String(d[v]),s=>saveArt(obj=>obj[v]=+s),true,s=>{
   const {left,right,min,max}={...d,[v]:+s}
-  if(!s||!Number.isFinite(+s)||left<min||right>max||left>=right)return tell('Keep left below right, within the scale.')
-  saveArt(obj=>obj[v]=+s)
- },true)
+  if(!s.trim()||!Number.isFinite(+s)||left<min||right>max||left>=right)return 'Keep left below right, within the scale.'
+ })
  if(id==='move'){
   const [x,y]=cursor
   cursor=[range(x+stepSize*((v==='r')-(v==='l')),0,720),range(y+stepSize*((v==='d')-(v==='u')),0,d.height||480)]

@@ -104,14 +104,28 @@ function dismiss(){
  menu='';answerCallback=null;$('pop').close();$('pop').innerHTML='';resetScan()
 }
 $('pop').addEventListener('cancel',e=>{e.preventDefault();dismiss()})
-function editText(name,value,apply,numeric=false){
- editingText=name;answerCallback=apply
+function editText(name,value,apply,numeric=false,validate=null){
+ editingText=name
+ answerCallback=value=>{
+  const issue=validate?.(value)
+  if(issue){
+   tell(issue)
+   if(pref.mode==='keyboard')$('draft').focus()
+   return
+  }
+  dismiss();apply(value)
+ }
  popup(name,`<textarea id="draft" aria-label="${esc(name)}" maxlength="2000" ${numeric?'inputmode="decimal"':''}>${esc(value)}</textarea>`+
   `<div class="pad">${textPad(numeric)}</div><div class="cols">${btn('eraseText','Delete')}${btn('applyText','Keep','primary')}</div>`,'text')
+ if(validate){
+  $('draft').before($('alert'))
+  $('draft').addEventListener('input',()=>{$('alert').textContent=''})
+ }
  if(pref.mode==='keyboard'){$('draft').focus();$('draft').select()}
  else $('draft').setSelectionRange($('draft').value.length,$('draft').value.length)
 }
 function addText(c){
+ $('alert').textContent=''
  const el=$('draft'),i=el.selectionStart,j=el.selectionEnd
  if(c==='del')el.setRangeText('',i===j?Math.max(i-1,0):i,j,'end')
  else if(el.value.length<2000)el.setRangeText(c,i,j,'end')
@@ -351,10 +365,7 @@ async function run(action){
  if(clean&&id==='labelPart')return editText('Part label',part().label||'',text=>{part().label=text.trim().slice(0,56);save();render()})
  if(id==='char'){addText(String.fromCodePoint(+v));return}
  if(id==='eraseText'){addText('del');return}
- if(id==='applyText'){
-  const value=$('draft').value,fn=answerCallback
-  dismiss();fn(value);return
- }
+ if(id==='applyText')return answerCallback($('draft').value)
  if(id==='papers')return papers()
  if(id==='home'){location.href='../index.html'+(pref.mode==='one'?'?scan=one':'');return}
  if(id==='assessment'){pendingPolicy=Object.fromEntries(Object.keys(limits).map(k=>[k,false]));return settingsPolicy(true)}

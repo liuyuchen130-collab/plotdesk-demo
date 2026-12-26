@@ -2,11 +2,14 @@
 const dataKinds=['stats','hist','cumulative','table']
 const num=n=>Number.isFinite(n)?String(+n.toPrecision(12)):'—'
 let r=0,col=0,replaceCell=true,showResults=false,calcText='',lastValue=null,angleUnit='DEG',advanced=false,freshResult=false
+let tableInterval=false
 function resetCalc(){
  cellPast=[]
+ tableInterval=false
  r=col=0;replaceCell=true;showResults=false;advanced=false
  const data=part()[tool]
  if(data?.focus)[r,col]=data.focus
+ if(dataKinds.includes(tool)&&unfinishedBound(data?.rows[r]?.[col]))replaceCell=false
  calcText=part().scratch||'';lastValue=part().ans??null;freshResult=false
 }
 function evaluate(src,degrees=true,ans=null){
@@ -70,29 +73,39 @@ function dataset(k){
 }
 // Use an en dash internally so the signs of both endpoints remain independent.
 const intervalCell=j=>tool==='table'||tool==='stats'&&j===0
+const unfinishedBound=value=>/–-?\.?$/.test(value)
 const endpoint=s=>/^-?(?:\d+\.?\d*|\.\d+)$/.test(s)&&Number.isFinite(+s)
 function readInterval(text){
  const pair=text.trim().replaceAll('−','-').match(/^(-?[\d.]+)\s*[-–]\s*(-?[\d.]+)$/)
  if(pair&&endpoint(pair[1])&&endpoint(pair[2]))return pair[1]+'–'+pair[2]
 }
-function startIntervals(d,currentRow){
+function intervalProblem(value){
+ const text=readInterval(value)
+ if(!text)return 'Enter both ends of the interval.'
+ const [a,b]=text.split('–').map(Number)
+ return a>=b?'The second number must be greater than the first.':''
+}
+function startIntervals(d,currentRow,keepValue){
  d.grouped=true
  if(d.headers[0]==='Value')d.headers[0]='Midpoint'
  d.headers.unshift('Interval')
  for(const a of d.rows)a.unshift('')
- // The current entry becomes the interval. Keep all other values and frequencies.
- currentRow[1]=''
+ // Only a number being typed is a lower bound. Keep saved values in place.
+ if(!keepValue)currentRow[1]=''
 }
 function stats(d){
  let n=0,mean=0,m2=0,sum=0,sq=0
  for(const [i,a] of d.rows.entries()){
   const [x,f]=a.slice(-2)
+  const invalid=(column,message)=>{throw Object.assign(Error('Row '+(i+1)+'. '+message),{row:i,column})}
   if(d.grouped&&a[0]){
-   if(!readInterval(a[0]))throw Error('Row '+(i+1)+' needs both ends of the interval.')
-   if(!x||!Number.isFinite(+x))throw Error('Enter your midpoint in row '+(i+1)+' before showing results.')
+   const issue=intervalProblem(a[0])
+   if(issue)invalid(0,issue)
+   if(!x||!Number.isFinite(+x))invalid(1,'Enter your midpoint before showing results.')
   }
   if(!x&&!f)continue
-  if(!x||!f||!Number.isFinite(+x)||!Number.isSafeInteger(+f)||+f<0)throw Error('Complete each pair with a number and a whole frequency of zero or more.')
+  if(!x||!Number.isFinite(+x))invalid(a.length-2,'Enter a number for '+d.headers[a.length-2]+'.')
+  if(!f||!Number.isSafeInteger(+f)||+f<0)invalid(a.length-1,'Enter a whole frequency of zero or more.')
   if(!+f)continue
   const delta=(+x)-mean
   n+=+f;mean+=delta*(+f/n);m2+=+f*delta*(+x-mean)
@@ -138,18 +151,24 @@ function dataSheet(d,k,edit){
 const calcRows=[['7','8','9','÷','('],['4','5','6','×',')'],['1','2','3','−','²'],['0','.','Ans','+','^']]
 const sciRows=[['sin(','cos(','tan(','√('],['asin(','acos(','atan(','π'],['ln(','log(','abs(','e'],['%','!','(',')']]
 function dataButtons(d){
- const value=d.rows[r][col],inRange=d.grouped&&col===0
+ const value=d.rows[r][col],inRange=d.grouped&&col===0||tool==='table'&&tableInterval
  const lower=inRange&&endpoint(value)
  const last=col===d.headers.length-1&&r===d.rows.length-1
  const advance=lower?btn('separator','To →','primary'):last&&tool==='stats'?btn('results','Show results','primary'):btn('advance',last?'Add row':'Next cell →','primary')
  const digits=['12345','67890'].map(s=>band([...s].join(' '),[...s].map(k=>btn('digit:'+k,k)).join(''),'padline')).join('')
- const offer=intervalCell(col)&&!inRange
+ const offer=intervalCell(col)
+ const frequency=tool==='stats'&&col===d.headers.length-1
  const rows=band(offer?'Interval, decimal, negative and delete':'Decimal, negative and delete',
-  (offer?btn('separator','Interval –'):'')+btn('digit:.','.')+btn('negative','±')+btn('delnum','Delete'),'padline ops'+(offer?' intervalKeys':''))
+  (offer?btn(lower?'separator:pad':'separator','Interval –','',inRange&&!lower):'')+btn('digit:.','.','',frequency)+btn('negative','±','',frequency)+btn('delnum','Delete'),'padline ops'+(offer?' intervalKeys':''))
  let hint=''
  if(offer)hint=(tool==='stats'?'Enter a value or midpoint directly. ':'')+'For 10–20, choose 10 → Interval → 20.'
  if(tool==='stats'&&!d.grouped&&col===1)hint='Enter a count here. To record an interval, select a cell under '+esc(d.headers[0])+'.'
- if(inRange)hint=value.includes('–')?'Finish the interval, then enter your own midpoint.':'Enter the first number, choose To, then enter the second number.'
+ if(inRange){
+  if(!value.includes('–'))hint='Enter the first number, choose Interval, then enter the second number.'
+  else if(tool==='stats'&&intervalProblem(value))hint=intervalProblem(value)
+  else if(!readInterval(value))hint='Enter the second number to finish the interval.'
+  else hint=tool==='stats'?'Next cell takes you to your midpoint.':'Choose Next cell to continue.'
+ }
  const move=band('Cell controls',btn('previous','Previous cell')+btn('editCell','Edit cell'),'cols')
  return `<div class="spread output cell"><b>Row ${r+1} · ${esc(d.headers[col])}</b><span>${esc(d.rows[r][col])||'□'}</span></div>`+
   `<div class="pad">${advance}${digits}${rows}</div>`+
@@ -170,7 +189,6 @@ function drawCalculator(){
   return
  }
  const d=part()[tool]??=dataset(tool)
- const table=tool==='table'
  $('surface').innerHTML=dataSheet(d,tool,true)
  $('deskTitle').innerHTML=`<h2>${tool==='stats'?'Frequency table':labels[tool]}</h2>`+btn('dataUndo','Undo','small',!cellPast.length)
  $('rail').innerHTML=showResults?'<p>Choose a value to add it to your working.</p>'+stats(d).map(([name,x],i)=>btn('result:'+i,name+'   '+num(x),'tint')).join('')+btn('revise','Back to table'):dataButtons(d)
@@ -183,14 +201,15 @@ function drawCalculator(){
 }
 let cellPast=[]
 function rememberData(){
- cellPast.push({d:clone(part()[tool]),r,col})
+ cellPast.push({d:clone(part()[tool]),r,col,replaceCell,tableInterval})
  if(cellPast.length>150)cellPast.shift()
 }
 function dataAction(id,v,u){
+ $('message').hidden=true
  const d=part()[tool],row=d.rows[r],value=row[col],width=d.headers.length
  function focus(i,j){
   r=Math.min(Math.max(i,0),d.rows.length-1);col=Math.min(Math.max(j,0),width-1)
-  replaceCell=true;showResults=false
+  tableInterval=false;replaceCell=!unfinishedBound(d.rows[r][col]);showResults=false
  }
  function revise(){showResults=false;part()[tool].focus=[r,col];save();render()}
  if(id==='tableMenu')return popup('Table tools',btn('cells','Choose a cell')+btn('headings','Edit headings')+btn('addRow','Add row')+btn('removeRow','Remove row','danger')+(tool==='table'?btn('addCol','Add column')+btn('removeCol','Remove column'):'')+(d.grouped?btn('removeIntervals','Remove interval column','danger'):''))
@@ -204,19 +223,23 @@ function dataAction(id,v,u){
  if(menu&&['addRow','removeRow','addCol','removeCol'].includes(id))dismiss()
  if(id==='dataUndo'){
   const prev=cellPast.pop()
-  if(prev){part()[tool]=prev.d;r=prev.r;col=prev.col;replaceCell=true;revise()}
+  if(prev){part()[tool]=prev.d;r=prev.r;col=prev.col;replaceCell=prev.replaceCell;tableInterval=prev.tableInterval;revise()}
   return
  }
  if(id==='editCell')return editText('Row '+(r+1)+' · '+d.headers[col],value,t=>{
   if(intervalCell(col)&&readInterval(t)){
    rememberData()
-   if(tool==='stats'&&!d.grouped)startIntervals(d,row)
+   if(tool==='stats'&&!d.grouped)startIntervals(d,row,replaceCell)
    row[col]=readInterval(t);replaceCell=true;return revise()
   }
-  if(d.grouped&&col===0&&t.trim())return tell('Enter both ends, for example 10–20.')
-  if(tool!=='table'&&t&&!Number.isFinite(Number(t)))return tell('Use a number.')
   rememberData();row[col]=t.trim();replaceCell=true;revise()
- },tool==='stats'&&col===0?'interval':tool!=='table')
+ },tool==='stats'&&col===0?'interval':tool!=='table',text=>{
+  const t=text.trim()
+  if(!t||tool==='table')return ''
+  if(tool==='stats'&&col===0&&(d.grouped||readInterval(t)))return intervalProblem(t)
+  if(!Number.isFinite(+t))return 'Use a number.'
+  if(tool==='stats'&&col===width-1&&(!Number.isSafeInteger(+t)||+t<0))return 'Enter a whole frequency of zero or more.'
+ })
  if(id==='heading'){if(menu)dismiss();return editText('Heading',d.headers[+v],t=>{if(t.trim()){rememberData();d.headers[+v]=t.slice(0,40);revise()}})}
  if(id==='headings')return popup('Edit heading',d.headers.map((h,i)=>btn('heading:'+i,h)).join(''))
  if(id==='cells')return popup('Choose row',chunkList(d.rows.map((a,i)=>btn('pickRow:'+i,'Row '+(i+1)+' · '+a.join('  ')))))
@@ -224,7 +247,10 @@ function dataAction(id,v,u){
  if(id==='cell'){if(menu)dismiss();focus(+v,+u)}
  else if(id==='revise')showResults=false
  else if(id==='previous'||id==='advance'){
-  if(id==='advance'&&d.grouped&&col===0&&value&&!readInterval(value))return tell('Enter the second number to finish the interval.')
+  if(id==='advance'&&d.grouped&&col===0&&value){
+   const issue=intervalProblem(value)
+   if(issue)return tell(issue)
+  }
   const pos=r*width+col+(id==='advance'?1:-1)
   if(pos>=d.rows.length*width)return dataAction('addRow')
   if(pos>=0)focus(Math.floor(pos/width),pos%width)
@@ -233,14 +259,21 @@ function dataAction(id,v,u){
    const output=stats(d)
    if(id==='result'){appendLine(num(output[+v][1]));return}
    showResults=true
-  }catch(e){tell(e.message);return}
+  }catch(e){
+   if(Number.isInteger(e.row)){focus(e.row,e.column);revise()}
+   tell(e.message);return
+  }
  }else{
+  if(tool==='stats'&&col===width-1&&(id==='negative'||id==='digit'&&v==='.'))return tell('Frequency is a whole count. Enter intervals in the first column.')
   rememberData()
   if(id==='separator'){
    if(!intervalCell(col)){cellPast.pop();return}
+   if(tool==='stats'&&!d.grouped&&replaceCell){
+    startIntervals(d,row,true);return revise()
+   }
    if(value&&!endpoint(value)){cellPast.pop();return tell('Enter one number before the interval dash.')}
-   if(tool==='table'&&!value){cellPast.pop();return tell('Enter the first number, then choose Interval.')}
-   if(tool==='stats'&&!d.grouped)startIntervals(d,row)
+   if(tool==='table')tableInterval=true
+   if(tool==='stats'&&!d.grouped)startIntervals(d,row,false)
    row[col]=value?value+'–':''
    replaceCell=!value
   }else if(id==='digit'){
@@ -249,8 +282,9 @@ function dataAction(id,v,u){
    if(end.length>=18||v==='.'&&end.includes('.')){cellPast.pop();return}
    row[col]=prefix+v;replaceCell=false
   }else if(id==='negative'){
-   const j=value.lastIndexOf('–')+1
-   row[col]=value.slice(0,j)+(value[j]==='-'?value.slice(j+1):'-'+value.slice(j));replaceCell=false
+   const prefix=v==='typed'&&replaceCell?'':value
+   const j=prefix.lastIndexOf('–')+1
+   row[col]=prefix.slice(0,j)+(prefix[j]==='-'?prefix.slice(j+1):'-'+prefix.slice(j));replaceCell=false
   }
   else if(id==='delnum'){row[col]=value.slice(0,-1);replaceCell=false}
   else if(id==='addRow'&&d.rows.length<100){d.rows.push(d.headers.map(()=>''));focus(d.rows.length-1,0)}
