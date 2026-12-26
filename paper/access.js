@@ -9,7 +9,7 @@ function textPad(numbers=false){
  return lines.map(x=>{
   const chars=caseUp?x.toUpperCase():x
   return band([...chars].join(' '),[...chars].map(c=>btn('char:'+c.codePointAt(0),c)).join(''),'padline alpha')
- }).join('')+(numbers?'':band('Space or change case',btn('char:32','Space')+btn('caps',caseUp?'abc':'ABC'),'cols'))
+ }).join('')+(numbers==='interval'?btn('char:8211','Interval –'):numbers?'':band('Space or change case',btn('char:32','Space')+btn('caps',caseUp?'abc':'ABC'),'cols'))
 }
 function controls(){
  rebind=''
@@ -43,7 +43,7 @@ function stops(){
 }
 function resetScan(){
  group=null;highlight=null
- if(!menu&&dataKinds.includes(tool)&&replaceCell&&!showResults)highlight=$('rail').querySelector('.padline')
+ if(!menu&&dataKinds.includes(tool)&&!showResults&&(replaceCell||part()[tool]?.rows[r]?.[col]?.endsWith('–')))highlight=$('rail').querySelector('.padline')
  paintScan()
 }
 function paintScan(){
@@ -110,9 +110,13 @@ document.addEventListener('keydown',e=>{
   else if(k==='Backspace'){e.preventDefault();run('delnum')}
  }else if(dataKinds.includes(tool)){
   if(/^[0-9.]$/.test(k)){e.preventDefault();run('digit:'+k)}
-  else if(k==='-'){e.preventDefault();run('negative')}
+  else if(k==='-'||k==='–'||k==='−'){
+   e.preventDefault()
+   const value=part()[tool].rows[r][col]
+   run(intervalCell(col)&&endpoint(value)&&(k==='–'||k==='-'&&!replaceCell)?'separator':'negative')
+  }
   else if(k==='Backspace'){e.preventDefault();run('delnum')}
-  else if(k==='Enter'){e.preventDefault();run($('rail').querySelector('[data-act=advance]')?'advance':tool==='stats'?'results':'advance')}
+  else if(k==='Enter'){e.preventDefault();run($('rail').querySelector('.pad button.primary')?.dataset.act||'advance')}
   else if(arrows[k]){
    e.preventDefault()
    const dr=(k==='ArrowDown')-(k==='ArrowUp'),dc=(k==='ArrowRight')-(k==='ArrowLeft')

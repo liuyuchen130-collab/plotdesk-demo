@@ -68,9 +68,29 @@ function dataset(k){
  const cfg={stats:[['Value','Frequency'],5],table:[['x','y'],4],hist:[['Lower','Upper','Height'],4],cumulative:[['x','Cumulative frequency'],6]}[k]
  return {headers:cfg[0],rows:Array.from({length:cfg[1]},()=>cfg[0].map(()=>''))}
 }
+// Use an en dash internally so the signs of both endpoints remain independent.
+const intervalCell=j=>tool==='table'||tool==='stats'&&j===0
+const endpoint=s=>/^-?(?:\d+\.?\d*|\.\d+)$/.test(s)&&Number.isFinite(+s)
+function readInterval(text){
+ const pair=text.trim().replaceAll('−','-').match(/^(-?[\d.]+)\s*[-–]\s*(-?[\d.]+)$/)
+ if(pair&&endpoint(pair[1])&&endpoint(pair[2]))return pair[1]+'–'+pair[2]
+}
+function startIntervals(d,currentRow){
+ d.grouped=true
+ if(d.headers[0]==='Value')d.headers[0]='Midpoint'
+ d.headers.unshift('Interval')
+ for(const a of d.rows)a.unshift('')
+ // The current entry becomes the interval. Keep all other values and frequencies.
+ currentRow[1]=''
+}
 function stats(d){
  let n=0,mean=0,m2=0,sum=0,sq=0
- for(const [x,f] of d.rows){
+ for(const [i,a] of d.rows.entries()){
+  const [x,f]=a.slice(-2)
+  if(d.grouped&&a[0]){
+   if(!readInterval(a[0]))throw Error('Row '+(i+1)+' needs both ends of the interval.')
+   if(!x||!Number.isFinite(+x))throw Error('Enter your midpoint in row '+(i+1)+' before showing results.')
+  }
   if(!x&&!f)continue
   if(!x||!f||!Number.isFinite(+x)||!Number.isSafeInteger(+f)||+f<0)throw Error('Complete each pair with a number and a whole frequency of zero or more.')
   if(!+f)continue
@@ -118,17 +138,26 @@ function dataSheet(d,k,edit){
 const calcRows=[['7','8','9','÷','('],['4','5','6','×',')'],['1','2','3','−','²'],['0','.','Ans','+','^']]
 const sciRows=[['sin(','cos(','tan(','√('],['asin(','acos(','atan(','π'],['ln(','log(','abs(','e'],['%','!','(',')']]
 function dataButtons(d){
+ const value=d.rows[r][col],inRange=d.grouped&&col===0
+ const lower=inRange&&endpoint(value)
  const last=col===d.headers.length-1&&r===d.rows.length-1
- const advance=last&&tool==='stats'?btn('results','Show results','primary'):btn('advance',last?'Add row':'Next cell →','primary')
+ const advance=lower?btn('separator','To →','primary'):last&&tool==='stats'?btn('results','Show results','primary'):btn('advance',last?'Add row':'Next cell →','primary')
  const digits=['12345','67890'].map(s=>band([...s].join(' '),[...s].map(k=>btn('digit:'+k,k)).join(''),'padline')).join('')
- const rows=band('Decimal, negative and delete',btn('digit:.','.')+btn('negative','±')+btn('delnum','Delete'),'padline ops')
+ const offer=intervalCell(col)&&!inRange
+ const rows=band(offer?'Interval, decimal, negative and delete':'Decimal, negative and delete',
+  (offer?btn('separator','Interval –'):'')+btn('digit:.','.')+btn('negative','±')+btn('delnum','Delete'),'padline ops'+(offer?' intervalKeys':''))
+ let hint=''
+ if(offer)hint=(tool==='stats'?'Enter a value or midpoint directly. ':'')+'For 10–20, choose 10 → Interval → 20.'
+ if(tool==='stats'&&!d.grouped&&col===1)hint='Enter a count here. To record an interval, select a cell under '+esc(d.headers[0])+'.'
+ if(inRange)hint=value.includes('–')?'Finish the interval, then enter your own midpoint.':'Enter the first number, choose To, then enter the second number.'
  const move=band('Cell controls',btn('previous','Previous cell')+btn('editCell','Edit cell'),'cols')
  return `<div class="spread output cell"><b>Row ${r+1} · ${esc(d.headers[col])}</b><span>${esc(d.rows[r][col])||'□'}</span></div>`+
   `<div class="pad">${advance}${digits}${rows}</div>`+
+  (hint?'<p class="intervalHint">'+hint+'</p>':'')+
   (tool==='stats'&&!last?btn('results','Show results','green'):'')+
   (tool==='cumulative'?btn('smooth',d.smooth?'Join with straight lines':'Smooth curve'):'')+
   move+btn('tableMenu','Table tools')+
-  `<p>${replaceCell?'Typing replaces this cell. Choose Edit cell to keep its contents.':'Keep typing here or choose Next cell.'}</p>`
+  (hint?'':`<p>${replaceCell?'Typing replaces this cell. Choose Edit cell to keep its contents.':'Keep typing here or choose Next cell.'}</p>`)
 }
 function drawCalculator(){
  if(tool==='calc'){
@@ -164,7 +193,14 @@ function dataAction(id,v,u){
   replaceCell=true;showResults=false
  }
  function revise(){showResults=false;part()[tool].focus=[r,col];save();render()}
- if(id==='tableMenu')return popup('Table tools',btn('cells','Choose a cell')+btn('headings','Edit headings')+btn('addRow','Add row')+btn('removeRow','Remove row','danger')+(tool==='table'?btn('addCol','Add column')+btn('removeCol','Remove column'):''))
+ if(id==='tableMenu')return popup('Table tools',btn('cells','Choose a cell')+btn('headings','Edit headings')+btn('addRow','Add row')+btn('removeRow','Remove row','danger')+(tool==='table'?btn('addCol','Add column')+btn('removeCol','Remove column'):'')+(d.grouped?btn('removeIntervals','Remove interval column','danger'):''))
+ if(id==='removeIntervals')return popup('Remove all intervals?', '<p>Your midpoints and frequencies will stay in the table.</p>'+btn('clearIntervals','Remove intervals','danger')+btn('close','Cancel'))
+ if(id==='clearIntervals'){
+  dismiss();rememberData();delete d.grouped;d.headers.shift()
+  if(d.headers[0]==='Midpoint')d.headers[0]='Value'
+  for(const a of d.rows)a.shift()
+  focus(r,col-1);return revise()
+ }
  if(menu&&['addRow','removeRow','addCol','removeCol'].includes(id))dismiss()
  if(id==='dataUndo'){
   const prev=cellPast.pop()
@@ -172,9 +208,15 @@ function dataAction(id,v,u){
   return
  }
  if(id==='editCell')return editText('Row '+(r+1)+' · '+d.headers[col],value,t=>{
+  if(intervalCell(col)&&readInterval(t)){
+   rememberData()
+   if(tool==='stats'&&!d.grouped)startIntervals(d,row)
+   row[col]=readInterval(t);replaceCell=true;return revise()
+  }
+  if(d.grouped&&col===0&&t.trim())return tell('Enter both ends, for example 10–20.')
   if(tool!=='table'&&t&&!Number.isFinite(Number(t)))return tell('Use a number.')
   rememberData();row[col]=t.trim();replaceCell=true;revise()
- },tool!=='table')
+ },tool==='stats'&&col===0?'interval':tool!=='table')
  if(id==='heading'){if(menu)dismiss();return editText('Heading',d.headers[+v],t=>{if(t.trim()){rememberData();d.headers[+v]=t.slice(0,40);revise()}})}
  if(id==='headings')return popup('Edit heading',d.headers.map((h,i)=>btn('heading:'+i,h)).join(''))
  if(id==='cells')return popup('Choose row',chunkList(d.rows.map((a,i)=>btn('pickRow:'+i,'Row '+(i+1)+' · '+a.join('  ')))))
@@ -182,6 +224,7 @@ function dataAction(id,v,u){
  if(id==='cell'){if(menu)dismiss();focus(+v,+u)}
  else if(id==='revise')showResults=false
  else if(id==='previous'||id==='advance'){
+  if(id==='advance'&&d.grouped&&col===0&&value&&!readInterval(value))return tell('Enter the second number to finish the interval.')
   const pos=r*width+col+(id==='advance'?1:-1)
   if(pos>=d.rows.length*width)return dataAction('addRow')
   if(pos>=0)focus(Math.floor(pos/width),pos%width)
@@ -193,11 +236,22 @@ function dataAction(id,v,u){
   }catch(e){tell(e.message);return}
  }else{
   rememberData()
-  if(id==='digit'){
+  if(id==='separator'){
+   if(!intervalCell(col)){cellPast.pop();return}
+   if(value&&!endpoint(value)){cellPast.pop();return tell('Enter one number before the interval dash.')}
+   if(tool==='table'&&!value){cellPast.pop();return tell('Enter the first number, then choose Interval.')}
+   if(tool==='stats'&&!d.grouped)startIntervals(d,row)
+   row[col]=value?value+'–':''
+   replaceCell=!value
+  }else if(id==='digit'){
    const prefix=replaceCell?'':value
-   if(prefix.length>=18||v==='.'&&prefix.includes('.')){cellPast.pop();return}
+   const end=prefix.split('–').at(-1)
+   if(end.length>=18||v==='.'&&end.includes('.')){cellPast.pop();return}
    row[col]=prefix+v;replaceCell=false
-  }else if(id==='negative'){row[col]=value.startsWith('-')?value.slice(1):'-'+value;replaceCell=false}
+  }else if(id==='negative'){
+   const j=value.lastIndexOf('–')+1
+   row[col]=value.slice(0,j)+(value[j]==='-'?value.slice(j+1):'-'+value.slice(j));replaceCell=false
+  }
   else if(id==='delnum'){row[col]=value.slice(0,-1);replaceCell=false}
   else if(id==='addRow'&&d.rows.length<100){d.rows.push(d.headers.map(()=>''));focus(d.rows.length-1,0)}
   else if(id==='removeRow'&&d.rows.length>1){d.rows.splice(r,1);focus(r,col)}

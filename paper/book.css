@@ -62,6 +62,9 @@ button small{display:block;font-size:.85rem;font-weight:430;margin-top:3px}
 .padline{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr)}
 .padline button{padding:6px 2px;font-size:1.16rem;background:#f7faff;min-height:47px;box-shadow:0 2px 0 #dae6f5}
 .padline.ops button{color:var(--accent);background:var(--pale);font-size:1.04rem}
+.padline.intervalKeys{grid-template-columns:1.6fr 1fr 1fr 1.2fr;gap:6px}
+.padline.intervalKeys button{font-size:.94rem}
+#rail .intervalHint{margin:0;line-height:1.35}
 .padline.alpha button{font-size:1rem;min-height:41px}
 .output{border-radius:12px;padding:18px;background:#eff4ff;font-size:1.5rem;word-break:break-word;min-height:65px;font-variant-numeric:tabular-nums}
 .output strong{display:block;text-align:right;font-size:2rem;color:var(--accent)}
